@@ -1079,7 +1079,25 @@ Limits to know:
   process, 3 elements) are in
   [team-assignment-2026-12-01.json](../backups/definitions/team-assignment-2026-12-01.json),
   for an import elsewhere. An import must also add the reverse field's id to the `entity`
-  object's `fieldIDs`. `team-assignment-request-2026-11-25.json` holds the earlier object
+  object's `fieldIDs`.
+- **This file cannot go through AB Designer's Import.** `POST /definition/import` expects
+  an export (`{definitions: [{id, name, type, json: {...}}]}`, like
+  `../global-hr-update/appbuilder_global_hr_update.json`). The backups are database rows: a
+  bare array whose `json` is a string. Given a bare array, the import finds no
+  `definitions` and saves nothing; wrapped, `AB.objectNew(o.json)` gets a string. Import
+  it row by row as in §2.4 instead, then `POST /definition/migrate/object/<id>` for the
+  table, and change the External's URL host for that tenant.
+- **Adding the reverse field to `entity` needs a restart** of appbuilder and
+  process_manager in that tenant's stack: until then every `entity` read with `populate`
+  fails with `unknown relation "team_assignment__relation" in an eager expression`
+  (server-platform.md §9 trap 21). Seen on staging on 2026-12-01; taking the id out of
+  `fieldIDs` again made those reads work at once.
+- **Dynamic: staging (ldhr-test.hrupdate.org), 2026-12-01.** In: the 5 fields, the object
+  and its table `AB_NetSuiteHRUpdate_teamassignment` (columns checked), the process and its
+  3 elements, with the URL `https://test.hrupdate.org/team-request/{%= Request_Added.data.uuid %}`
+  (the host "New Submission" uses there). Left: the reverse field's id in `entity`'s
+  `fieldIDs` (the field row itself is in), done together with a restart of appbuilder and
+  process_manager. No `team-change-request` existed on staging. `team-assignment-request-2026-11-25.json` holds the earlier object
   `team-change-request` and its process, which this one replaces; they are no longer in
   the tenant. The full tenant dump of 2026-11-25
   (`backups/definitions/admin-tenant-definitions-2026-11-25.json`, 713 rows) stays local
