@@ -1111,7 +1111,8 @@ local stack").
 - HR Generalists in this tenant: `admin` (entity 1), `hr.mock.pxy` (2715 PXY), `hr.mock.pxr` (4925),
   `hr.mock.aep` (1805), `hr.mock.cni` (5451).
 - Rows in the table: 4 (3 Resolved from the first test, 1 Submitted for employee 3287431 in
-  entity 1, with its form still pending). "Team Assignment Request" runs: 12 completed,
-  1 created; forms: 12 processed, 1 pending.
-- Every flow in the table above passed on 2026-12-01 with Global HR Update's
-  `guy/team-assignments`. The test rows were deleted afterwards.
+  entity 1, with its form still pending). "Team Assignment Request" runs: 14 completed,
+  1 created; forms: 14 processed, 1 pending.
+- Every flow in the table above passed with Global HR Update's `guy/team-assignments`,
+  including a saved add and a saved removal of a responsibility. The test rows were
+  deleted afterwards; the NetSuite leftovers are listed in §5.
