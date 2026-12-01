@@ -122,6 +122,17 @@ exact action.
   description: the owner's org keeps a separate org for pure-AI work. Committing and
   pushing still need the owner's go-ahead (§2.2).
 
+#### Documentation
+
+- After every change, update `docs/` in the same change with what changed and any new knowledge.
+- Keep docs about the current version only. Do not write history or change logs; git holds the history.
+- Keep these parts separate and clearly labeled:
+  1. Codebase: how the code is built and how its parts work.
+  2. Features: what each feature does.
+  3. Using the app or API: setup, configuration, endpoints and commands.
+  4. End-user guide: how people use the app.
+- Mark dynamic facts clearly (values that change over time, such as versions, hosts, counts, open items and status), and keep them apart from stable facts so they are easy to update.
+
 ### 2.1 Destructive scripts
 
 Two scripts perform **parallel, destructive git operations across every submodule**.
