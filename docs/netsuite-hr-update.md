@@ -1350,3 +1350,54 @@ Seen along the way:
   rows whose end date is still to come.
 - The test rows stay in the local `team-change-request` table as a record.
 
+
+### 14.5 Watching a request through AppBuilder
+
+Part: using the app. What AppBuilder does for each kind of request, and how to check it
+without the admin pages (loading a portal page as admin re-saves definitions, §2.0 of
+AGENTS.md).
+
+| Step | `team-change-request` row | `SITE_PROCESS_INSTANCE` | `SITE_PROCESS_FORM` |
+|---|---|---|---|
+| Staff sends a request (help, missing assignment or proposed change) | `Submitted` | one new run, `created` | one new form, `pending`, `data.url` = `http://localhost:23803/team-request/<row uuid>`; the form uuid is the `?task=` |
+| HR Generalist: Mark as Pending | `Pending`, `hr_notes` set | `created` | `pending` (stays in the inbox) |
+| HR Generalist: Resolve | `Resolved`, `hr_notes`, `resolved_by` (email), `resolved_on` | `completed` | `processed` (`POST /process/external` from Global HR Update) |
+
+- The process has no reject path. Global HR Update's review page lets the HR Generalist drop
+  parts of a proposal ("Do not add this one", "Keep") before Resolve. A Resolve with nothing
+  left to change writes nothing to NetSuite, but the run and form still finish as above.
+- Updating a row starts no second run, so Pending and Resolve never add runs or forms.
+- Global HR Update refuses a second Resolve (409), an HR Generalist of another entity
+  (403), and a second open proposal on the same assignment (409); none of these touch
+  AppBuilder.
+
+One query shows all three for the test rows (run it with the `q()` helper of §12.7, which
+keeps the password inside the container):
+
+```sql
+SELECT r.uuid, r.request_type, r.status, f.uuid AS form, f.status AS form_status,
+       i.uuid AS run, i.status AS run_status
+FROM AB_NetSuiteHRUpdate_teamchangerequest r
+LEFT JOIN SITE_PROCESS_FORM f
+  ON JSON_UNQUOTE(JSON_EXTRACT(f.data, '$.url')) LIKE CONCAT('%', r.uuid, '%')
+LEFT JOIN SITE_PROCESS_INSTANCE i ON i.uuid = f.process
+WHERE r.memo LIKE 'TEST #530%';
+```
+
+Who gets the task: `AB_JOINMN_entity_USER_User` joined to `AB_GlobalHRUpdate_entity`
+(`entity_id`) lists each HR Generalist's entities.
+
+**Cleaning up after a test.** Delete the test rows (`DELETE ... WHERE memo LIKE 'TEST #530%'
+AND status = 'Resolved'`). The finished runs and processed forms stay, because AppBuilder has
+no delete for them; a processed form is in nobody's inbox. Undoing the NetSuite side is
+described in Global HR Update's `docs/verification.md` ("Team requests end to end on the
+local stack").
+
+**Dynamic facts (checked 2026-12-01)**
+- HR Generalists in this tenant: `admin` (entity 1), `hr.mock.pxy` (2715 PXY), `hr.mock.pxr` (4925),
+  `hr.mock.aep` (1805), `hr.mock.cni` (5451).
+- Rows in the table: 4 (3 Resolved from the first test, 1 Submitted for employee 3287431 in
+  entity 1, with its form still pending). "Team Assignment Request" runs: 12 completed,
+  1 created; forms: 12 processed, 1 pending.
+- Every flow in the table above passed on 2026-12-01 with Global HR Update's
+  `guy/team-assignments`. The test rows were deleted afterwards.
