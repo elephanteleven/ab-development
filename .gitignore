@@ -61,3 +61,6 @@ lib-cov
 *.log
 *.out
 *.pid
+
+# Full tenant dumps made before a definition change: kept locally, not committed
+backups/definitions/admin-tenant-definitions-2026-11-25.json
