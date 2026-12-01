@@ -21,7 +21,7 @@ test runs in this stack. Each part says which version of a definition it describ
 |---|---|---|
 | Updated Assignments | a **Team Assignment** (NetSuite `customrecord_ccc_team_assignment`) is **updated** | Bookkeeping in `history`, then notify HR. The 41-element version also moves a principal assignment between entities with approval (§2.4) |
 | Principal Change Approval (first named "cache-principal-change approval") | a `cache-principal-change` row is **added** (by the HR Teams widget) | The cross-entity principal move, with approval (§12) |
-| Team Assignment Request | a `team-change-request` row is **added** (by Global HR Update) | Put a staff member's team assignment request in the inbox of their entity's HR Generalists (§14) |
+| Team Assignment Request | a `team-assignment` row is **added** (by Global HR Update) | Put a staff member's team assignment request in the inbox of their entity's HR Generalists (§14) |
 | New Assignments | a Team Assignment is **added** | Nothing, on purpose: switched off by leaving Start unconnected (§3) |
 | New Submission | a local `employee` row is **added** | Mark it pending, send it to the external approval site, clear the flag |
 | Updated Submission / `external_approval` | a local `employee` row is **updated** | Same, only when it is **not** already pending |
@@ -38,7 +38,7 @@ triggers ([processes.md §4](core/processes.md#4-lifecycle-triggers-from-data-ch
 
 | Kind | Class | Objects | Data lives in |
 |---|---|---|---|
-| AppBuilder (local) object | `ABObject` | `employee`, `entity`, `history`, `cache-principal-change` (§12.3), `team-change-request` (§14), `site user` | MariaDB, the tenant database |
+| AppBuilder (local) object | `ABObject` | `employee`, `entity`, `history`, `cache-principal-change` (§12.3), `team-assignment` (§14), `site user` | MariaDB, the tenant database |
 | NetSuite API object | `ABObjectApiNetsuite` (`isAPI`, `isNetsuite`) | NS Entity, NS Employee Record, Team, Team Assignment, Team Responsibility, Team Strategy, Responsibility Centre, Role Type and the custom lists | NetSuite (REST record API + SuiteQL), primary key `id` |
 
 `entity` vs `NS Entity`: `entity` is the local copy (plus the HR user links, §11); `NS
@@ -47,7 +47,7 @@ Entity` connect field. Verified from the definitions on 2026-10-02.
 
 Table names are stored per object: `AB_GlobalHRUpdate_employee` and
 `AB_GlobalHRUpdate_entity` (the app's earlier name), `AB_NetSuiteHRUpdate_history`,
-`AB_NetSuiteHRUpdate_cacheprincipalchange`. Global HR Update writes `employee` and fills
+`AB_NetSuiteHRUpdate_cacheprincipalchange`, `AB_NetSuiteHRUpdate_teamassignment`. Global HR Update writes `employee` and fills
 `entity` and its HR users (§13.2).
 What each object means to the HR Teams chart:
 [hrteams-widget.md §6.2](plugins/hrteams-widget.md#62-objects).
@@ -994,36 +994,63 @@ cannot loop over a list of responsibility changes (SubProcess runs once, process
 trap 2). So the process only routes the request, in the same way "New Submission" routes
 `employee` rows to `/approve` (§4, §13): [processes.md §5](core/processes.md#5-inbox-and-user-forms).
 
-### 14.1 The object `team-change-request`
+### 14.1 The object `team-assignment`
 
-`0b0a6799-7b86-41d6-a5ff-ef4070a4f961`, table `AB_NetSuiteHRUpdate_teamchangerequest`,
-primary key `uuid`. Plain fields only, ids as text, like `cache-principal-change`.
+`ba45e654-4505-46ed-8749-7b8b5ff49412`, table `AB_NetSuiteHRUpdate_teamassignment`,
+primary key `uuid`. One row per request. Built like `employee`: the links in their own
+columns, everything else in one JSON field `data`. Field names are lowercase with `_`.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `request_type` | text | `propose_change`, `help` or `missing_assignment` |
-| `status` | text | `Submitted` (Global HR Update creates it so), `Pending`, `Resolved` (set only by Global HR Update's review page) |
-| `netsuite_employee_id`, `entity_id` | text | The staff member's NetSuite employee record and its subsidiary id (same as `employee.entity_id`). `entity_id` also picks the HR Generalists (§14.2) |
-| `assignment_id`, `team_id`, `team_name` | text | The Team Assignment and team the request is about; `assignment_id` empty for `missing_assignment` |
-| `requester_email`, `requester_name` | text | The staff member |
-| `current`, `proposed` | long text | JSON: what the staff member saw, and what they propose (list ids, not labels). One row per assignment |
-| `memo`, `hr_notes` | long text | The staff member's message; the HR Generalist's answer |
-| `resolved_by`, `resolved_on` | text, date | The HR Generalist's email and the day it was resolved |
+| `data` | JSON | The request (below) |
+| `netsuite_id` | text | The NetSuite Team Assignment the request is about; empty for a missing assignment. A plain field, like `employee.netsuite_id` |
+| `entity_id` | connect to `entity` (one entity, many rows), keyed on `entity.entity_id` (custom FK, like `employee.entity_id`) | The staff member's subsidiary; also picks the HR Generalists (§14.2). The column holds the entity id (for example `2715`), with a foreign key to `AB_GlobalHRUpdate_entity.entity_id` |
+| `is_approval_pending` | checkbox | Checked while the request is Submitted or Pending, cleared on Resolve (Global HR Update sets it) |
 
-Created from the browser console (frontend.md §11). As admin through
-`/app_builder/model/<id>`, create, read with a `where`, update and delete all work; a
-`resolved_on` of `"2026-11-25"` comes back as `2026-11-25T00:00:00.000Z`, and `updated_at`
-does not change on an update. The browser gets `csv_packed` answers; Global HR Update's
-client sends `skipPack: true`. Global HR Update's own service user can create, read and
-update rows; locally that user is `admin`.
+The connect field has its reverse on `entity`: `team_assignment` (`ffcc9dcc-…`).
+
+`data` is keyed by NetSuite's own field ids where the value is a NetSuite field, and by
+the names Global HR Update sends or sets for the rest:
+
+| Key | From | Value |
+|---|---|---|
+| `request_type`, `memo` | the staff page's `POST /team/requests` | `propose_change`, `help` or `missing_assignment`; the staff member's message |
+| `status`, `hr_notes`, `resolved_by`, `resolved_on` | Global HR Update's review page | `Submitted` > `Pending` > `Resolved`; the HR Generalist's answer, email and day |
+| `email` | NetSuite employee `email` (the signed-in login) | the staff member |
+| `custrecord_ccc_team_assign_emp_id` | Team Assignment field | `{id, refName}`: the staff member's NetSuite employee record and name |
+| `custrecord_ccc_team_assign_team_id` | Team Assignment field | `{id, refName}`: the team |
+| `current` | the Team Assignment when the request was sent | `custrecord_team_assign_job_title`, `custrecord_ccc_team_assign_role_type` `{id, refName}`, `custrecord_team_assign_is_principal`, and `customrecord_ccc_team_responsibility`: its current Team Responsibility records, each `{id, custrecord_ccc_team_responsibility {id, refName}, custrecord_ccc_team_data_scope {id, refName}, custrecord_ccc_team_resp_date_begin}`. Null for a missing assignment |
+| `proposed` | `propose_change` only | `custrecord_team_assign_job_title`, `custrecord_ccc_team_assign_role_type` (id), `responsibilities_add` (Team Responsibility records to create, keyed by their field ids) and `responsibilities_remove` (Team Responsibility ids to end). Null otherwise |
+
+`{id, refName}` is how NetSuite's REST API returns a reference.
+
+Built from the browser console (frontend.md §11), connect field as in ABDesigner. As
+admin through `/app_builder/model/<id>`, create, read with a `where` on a column, update
+and delete all work; `data` comes back as an object, and `updated_at` does not change on
+an update. A `where` cannot reach inside `data`, so Global HR Update reads a staff
+member's requests by `entity_id` and filters them by `custrecord_ccc_team_assign_emp_id`
+itself. Global HR Update's own service user can create, read and update rows; locally
+that user is `admin`.
+
+**A connect field from this object to a NetSuite object breaks the model API.** Tried
+for `netsuite_id` (to Team Assignment) and an `employee_id` (to NS Employee Record): every
+update and delete through `/app_builder/model` then failed with `ER_NO_SUCH_TABLE`
+(`customrecord_ccc_team_assignment`, `employee`), because appbuilder re-reads the row with
+all its connections through Objection, as if the NetSuite objects were tables in the
+tenant database. Those fields were removed again. Known issues R30.
+
+**Dynamic: decided by the owner, 2026-12-01.** A connect field `employee_id` to the local
+`employee` object can come later; it is left out for now because `employee` holds a row
+only for staff who sent an approval-needed change, the foreign key needs that row, and
+adding one starts "New Submission". The employee id lives in `data` meanwhile.
 
 ### 14.2 The process "Team Assignment Request"
 
-`86480ce7-449f-459c-9968-d736a7385ca5`, 3 elements:
+`b20d5912-e065-4ed8-b528-e29facb41855`, 3 elements:
 
 | Element | Does |
 |---|---|
-| Request Added | trigger: `team-change-request` **added** (updates start nothing) |
+| Request Added | trigger: `team-assignment` **added** (updates start nothing) |
 | Review a Team Assignment Request | External to role **HR Generalists**, filtered (`scopeQuery`) to users whose query "entity and employee" returns an `entity_id` equal to the row's `entity_id`. URL `http://localhost:23803/team-request/{%= Request_Added.data.uuid %}` (plain http: the local Global HR Update serves no https, so the `https://` that "New Submission"'s `/approve` task uses does not load here), and AppBuilder appends `?task=<form uuid>` |
 | End | |
 
@@ -1033,7 +1060,9 @@ label. The URL's host is hard-coded per tenant, like "New Submission"'s `/approv
 production import needs the production host.
 
 Only the HR Generalists of the row's entity see the form (with switcheroo, hr.mock.pxy
-sees a PXY request and hr.mock.pxr does not).
+sees a PXY request and admin, HR Generalist of entity 1 only, does not). `entity_id` being
+a connect field does not change this: the trigger row still carries the entity id in
+`entity_id`.
 
 Limits to know:
 
@@ -1046,9 +1075,13 @@ Limits to know:
 
 ### 14.3 Backups and open points
 
-- The 20 rows of this feature (object, 15 fields, process, 3 elements) are in
-  [team-assignment-request-2026-11-25.json](../backups/definitions/team-assignment-request-2026-11-25.json),
-  for an import elsewhere. The full tenant dump taken before it
+- The 10 rows of this feature (object, 4 fields, the reverse field `entity->team_assignment`,
+  process, 3 elements) are in
+  [team-assignment-2026-12-01.json](../backups/definitions/team-assignment-2026-12-01.json),
+  for an import elsewhere. An import must also add the reverse field's id to the `entity`
+  object's `fieldIDs`. `team-assignment-request-2026-11-25.json` holds the earlier object
+  `team-change-request` and its process, which this one replaces; they are no longer in
+  the tenant. The full tenant dump of 2026-11-25
   (`backups/definitions/admin-tenant-definitions-2026-11-25.json`, 713 rows) stays local
   and is in `.gitignore`.
 - Open: the production NetSuite integration role
@@ -1081,7 +1114,7 @@ Part: using the app. What AppBuilder does for each kind of request, and how to c
 without the admin pages (loading a portal page as admin re-saves definitions, §2.0 of
 AGENTS.md).
 
-| Step | `team-change-request` row | `SITE_PROCESS_INSTANCE` | `SITE_PROCESS_FORM` |
+| Step | `team-assignment` row (`data.status`, `is_approval_pending`) | `SITE_PROCESS_INSTANCE` | `SITE_PROCESS_FORM` |
 |---|---|---|---|
 | Staff sends a request (help, missing assignment or proposed change) | `Submitted` | one new run, `created` | one new form, `pending`, `data.url` = `http://localhost:23803/team-request/<row uuid>`; the form uuid is the `?task=` |
 | HR Generalist: Mark as Pending | `Pending`, `hr_notes` set | `created` | `pending` (stays in the inbox) |
@@ -1099,20 +1132,21 @@ One query shows all three for the test rows (run it with the `q()` helper of §1
 keeps the password inside the container):
 
 ```sql
-SELECT r.uuid, r.request_type, r.status, f.uuid AS form, f.status AS form_status,
+SELECT r.uuid, r.data->>'$.request_type' AS request_type, r.data->>'$.status' AS status,
+       r.is_approval_pending, f.uuid AS form, f.status AS form_status,
        i.uuid AS run, i.status AS run_status
-FROM AB_NetSuiteHRUpdate_teamchangerequest r
+FROM AB_NetSuiteHRUpdate_teamassignment r
 LEFT JOIN SITE_PROCESS_FORM f
   ON JSON_UNQUOTE(JSON_EXTRACT(f.data, '$.url')) LIKE CONCAT('%', r.uuid, '%')
 LEFT JOIN SITE_PROCESS_INSTANCE i ON i.uuid = f.process
-WHERE r.memo LIKE 'TEST #530%';
+WHERE r.data->>'$.memo' LIKE 'TEST #530%';
 ```
 
 Who gets the task: `AB_JOINMN_entity_USER_User` joined to `AB_GlobalHRUpdate_entity`
 (`entity_id`) lists each HR Generalist's entities.
 
-**Cleaning up after a test.** Delete the test rows (`DELETE ... WHERE memo LIKE 'TEST #530%'
-AND status = 'Resolved'`). The finished runs and processed forms stay, because AppBuilder has
+**Cleaning up after a test.** Delete the test rows (`DELETE ... WHERE data->>'$.memo' LIKE
+'TEST #530%' AND data->>'$.status' = 'Resolved'`). The finished runs and processed forms stay, because AppBuilder has
 no delete for them; a processed form is in nobody's inbox. Undoing the NetSuite side is
 described in Global HR Update's `docs/verification.md` ("Team requests end to end on the
 local stack").
@@ -1120,9 +1154,15 @@ local stack").
 **Dynamic facts (checked 2026-12-01)**
 - HR Generalists in this tenant: `admin` (entity 1), `hr.mock.pxy` (2715 PXY), `hr.mock.pxr` (4925),
   `hr.mock.aep` (1805), `hr.mock.cni` (5451).
-- Rows in the table: 4 (3 Resolved from the first test, 1 Submitted for employee 3287431 in
-  entity 1, with its form still pending). "Team Assignment Request" runs: 14 completed,
-  1 created; forms: 14 processed, 1 pending.
-- Every flow in the table above passed with Global HR Update's `guy/team-assignments`,
-  including a saved add and a saved removal of a responsibility. The test rows were
-  deleted afterwards; the NetSuite leftovers are listed in §5.
+- Rows in the table: 3, all Resolved, for employee 15414 (PXY 2715), from the first test
+  on 2026-11-25, copied over from the earlier object. "Team Assignment Request" runs: 3
+  completed; forms: 3 processed.
+- The earlier object's process left 20 completed runs and 1 run `created` for good
+  (`26d4282b-…`): its form was closed with `POST /process/external` (`{status:
+  "Cancelled"}`) when the owner cancelled that request, after its process definition was
+  deleted, so the run cannot move on. Its form is processed and in nobody's inbox.
+- Passed with Global HR Update's `guy/team-assignments` on 2026-12-01: a proposed job title
+  (Pending, then Resolve, written to NetSuite), its revert, and a help request (Pending,
+  then Resolve, then a refused second Resolve). Earlier, with the previous object, a saved
+  add and a saved removal of a responsibility passed too. The test rows were deleted
+  afterwards; the NetSuite leftovers are listed in §5.

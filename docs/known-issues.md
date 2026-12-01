@@ -513,6 +513,17 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
   an update with a missing row id gets a 400 but no clear message, and the service logs an
   error with an empty context.
 
+- [ ] **R30** appbuilder (T, 2026-12-01): a connect field from a local object to a NetSuite
+  object breaks updates and deletes of the local object through `/app_builder/model`.
+  `PUT` and `DELETE` answer 400 with `ER_NO_SUCH_TABLE` (`customrecord_ccc_team_assignment`,
+  `employee`): after the write, appbuilder re-reads the row with all its connections
+  through Objection's eager loading, as if the NetSuite objects were tables in the tenant
+  database. Seen with `team-assignment.netsuite_id` (to Team Assignment) and an
+  `employee_id` (to NS Employee Record); both fields were removed again
+  ([netsuite-hr-update.md §14.1](netsuite-hr-update.md#141-the-object-team-assignment)).
+  `entity."NS Entity"` is the same kind of field; its rows are written straight to MySQL,
+  so it has not shown (inference).
+
 ---
 
 ## 6. P2: process engine
