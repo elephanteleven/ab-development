@@ -21,13 +21,13 @@ ID and a priority, so we can come back later and work through them.
 
 ---
 
-**Owner decisions of 2026-10-03:** platform-level problems are listed here and not fixed
-for now, while work focuses on the NetSuite HR Update app, its processes and the HR Teams
-plugin ([AGENTS.md §2.0](../AGENTS.md#20-house-rules)). PE14 and PE15 were the next step:
-on 2026-10-03 the cross-entity principal change moved to a cache row and a new process
-([netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change); C9, C10), which takes PE11, PE13,
-PE14, PE16, PE17, W26 and B25 off that path. PE13 is ignored for now. The platform causes
-(B25, PE15, S35/D6, W24 and the rest) stay listed.
+**Owner decisions:** platform-level problems are listed here and not fixed for now, while
+work focuses on the NetSuite HR Update app, its processes and the HR Teams plugin
+([AGENTS.md §2.0](../AGENTS.md#20-house-rules)). The reworked cross-entity principal change
+(a cache row and a new process,
+[netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change); C9, C10)
+takes PE11, PE13, PE14, PE16, PE17, W26 and B25 off that path. PE13 is ignored for now. The
+platform causes (B25, PE15, S35/D6, W24 and the rest) stay listed.
 
 ## 1. Finish first: fixes made but not committed
 
