@@ -5,10 +5,9 @@ nginx (`web`) to api_sails, which authenticates, resolves the tenant, validates 
 and forwards a cote request to a backend service. It also owns the Sails sockets used for
 realtime updates.
 
-Verified against api_sails `master` `2bea82b` (v2.8.0) with the uncommitted relay-removal
-edits of 2026-09-29, on 2026-10-02. Since 2026-10-30 the checkout is `master` `7c6e655`
-with no local edits, so relay is back (§9 item 10). That day `master` was fast-forwarded to
-`staging` (PRs #230 and #231), so the two branches are the same commit. Paths are relative to `developer/api_sails/`
+Checkout (dynamic, checked 2026-10-30): api_sails `master` `7c6e655`, with no local edits
+and the same commit as `staging`, so relay is active (§9 item 10). Most of this page was
+verified against `2bea82b` (v2.8.0) on 2026-10-02. Paths are relative to `developer/api_sails/`
 unless they start with `developer/`. "Inferred" = reasoned from code, not run.
 
 Related: [service-runtime.md](service-runtime.md) (cote, `req.ab`),

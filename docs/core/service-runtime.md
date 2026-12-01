@@ -8,10 +8,10 @@ copy npm installed in its own `node_modules/@digiserve/ab-utils`
 (`github:CruGlobal/ab-utils#1.11.1` in all eleven).
 
 Verified against ab-utils `master` `ea8c513` (v1.11.1) on 2026-10-02. The installed
-copies have had no local edits since 2026-10-30; the two that were there before
-(`utils/controller.js`: the DB probe called `end()`; `utils/defaults.js`: `env()` no longer
-logged values) are kept in `backups/patches/2026-10-05/ab-utils.patch` (known issue C1).
-Without the second one, `env()` logs values it cannot parse as JSON (known issue S39). Paths are relative to the ab-utils package (`node_modules/@digiserve/ab-utils/` in a
+copies have no local edits. A patch with two fixes (`utils/controller.js`: the DB probe
+calls `end()`; `utils/defaults.js`: `env()` stops logging values) is in
+`backups/patches/2026-10-05/ab-utils.patch` (known issue C1). Without it, `env()` logs
+values it cannot parse as JSON (known issue S39). Paths are relative to the ab-utils package (`node_modules/@digiserve/ab-utils/` in a
 service) unless they start with `developer/`. The generated API docs in
 `docs/*.md` (jsdoc) are partly stale; prefer this page and the code.
 
@@ -241,7 +241,8 @@ becomes cote `log_manager.notification`; **with Sentry active nothing reaches lo
 
 - **`env(key, default)`** (`utils/defaults.js:14-26`): default for undefined or `""`;
   otherwise `JSON.parse` (so `"true"` becomes a boolean, `"123"` a number), falling back to
-  the raw string. It no longer logs values that fail to parse.
+  the raw string. In the installed `#1.11.1` it also logs each value that fails to parse
+(AGENTS.md §7.1; the patch for that is known issue C1).
 - **`datastores()`** (`:30-48`): `appbuilder` (database `MYSQL_DBPREFIX`, default
   `appbuilder`) and `site` (database `MYSQL_DBADMIN`, default `appbuilder-admin`); both on
   `MYSQL_HOST` (`db`), `MYSQL_PORT` (3306), `MYSQL_USER` (`root`), `MYSQL_PASSWORD` (read raw).

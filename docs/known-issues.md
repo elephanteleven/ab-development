@@ -25,7 +25,7 @@ ID and a priority, so we can come back later and work through them.
 for now, while work focuses on the NetSuite HR Update app, its processes and the HR Teams
 plugin ([AGENTS.md §2.0](../AGENTS.md#20-house-rules)). PE14 and PE15 were the next step:
 on 2026-10-03 the cross-entity principal change moved to a cache row and a new process
-([netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change-since-2026-10-03); C9, C10), which takes PE11, PE13,
+([netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change); C9, C10), which takes PE11, PE13,
 PE14, PE16, PE17, W26 and B25 off that path. PE13 is ignored for now. The platform causes
 (B25, PE15, S35/D6, W24 and the rest) stay listed.
 
@@ -34,40 +34,35 @@ PE14, PE16, PE17, W26 and B25 off that path. PE13 is ignored for now. The platfo
 Fixes made here that no upstream branch has. Committing needs the owner's go-ahead
 (AGENTS.md §2.2).
 
-On 2026-10-30 the owner had every repo under `developer/` put back to its clean upstream
-state, because local edits on top of old checkouts made it unclear which version was
-running. C1 to C5 and C7 were dropped then (C2 had already gone with an earlier checkout of
-`staging`); their patches stay in `backups/patches/2026-10-05/`, and the state of each repo
-before that day is in `backups/patches/2026-10-30/state-before-restore.txt`. The problems
-they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
+Every repo under `developer/` runs its clean upstream commit, so C1 to C5 are not applied
+(owner's rule, AGENTS.md §2.0). Their patches are in `backups/patches/2026-10-05/`, and
+`backups/patches/2026-10-30/state-before-restore.txt` lists each repo's last state with them.
+The problems they fix show as each entry says (AGENTS.md §7.1).
 
-- [x] **C1** Dropped 2026-10-30. ab-utils: `utils/defaults.js` no longer logged env values
+- [ ] **C1** Not applied. ab-utils: `utils/defaults.js` no longer logged env values
   (it printed `SMTP_PASSWORD`, S39), and `utils/controller.js` closed the MySQL probe with
   `end()`. The edits were made by hand in each service's installed copy. Patch:
   `backups/patches/2026-10-05/ab-utils.patch`; re-apply from the repo root with
   `for s in api_sails appbuilder custom_reports definition_manager file_processor log_manager migration_manager notification_email process_manager tenant_manager user_manager; do git -C developer/$s apply --directory=node_modules/@digiserve/ab-utils --include='*/utils/*' "$PWD/backups/patches/2026-10-05/ab-utils.patch"; done`
-  (removed on 2026-10-30 with `git apply -R` and the same arguments). A lasting fix needs
+  (undo with `git apply -R` and the same arguments). A lasting fix needs
   an ab-utils release that the services declare.
-- [x] **C2** Dropped before 2026-10-30, when api_sails was checked out on `staging`.
+- [ ] **C2** Not applied (api_sails runs upstream).
   api_sails: relay removed (strategy, routes `GET /relay/user-qr` and `GET /mobile/qr/:ID`,
   ping lists, config block, README sections; S38), `app_waitMysql.js` used `end()`, the dead
   `/admin` route was commented out, and `config/local.js` had `datastores` uncommented, which
   `app_waitMysql.js` needs (E14). Patch: `backups/patches/2026-10-05/api_sails.patch`.
-- [x] **C3** Dropped 2026-10-30. migration_manager: `app.js` used `end()` and closed ab-utils'
+- [ ] **C3** Not applied. migration_manager: `app.js` used `end()` and closed ab-utils'
   shared pool. Patch: `migration_manager.patch`.
-- [x] **C4** Dropped 2026-10-30. platform_service: `ABFactory.js` knex pool `min: 0` (stops
+- [ ] **C4** Not applied. platform_service: `ABFactory.js` knex pool `min: 0` (stops
   `ECONNRESET`) in the nested copy of each AppBuilder service. Patch:
   `platform_service.patch`; to put it into a copy again, run
   `git -C developer/<service>/AppBuilder apply "$PWD/backups/patches/2026-10-05/platform_service.patch"`
   from the repo root.
-- [x] **C5** Dropped 2026-10-30. tenant_manager: `package.json` got `"type": "module"`.
+- [ ] **C5** Not applied. tenant_manager: `package.json` got `"type": "module"`.
   Patch: `tenant_manager.patch`.
 - [ ] **C6** root repo (branch `main`): `docker-compose.yml`, `example.env`, `.gitignore`,
   `.gitmodules`, `.gitmodulescp`, `build.sh` and `dev-update.sh`; `AGENTS.md` and every page
   under `docs/`.
-- [x] **C7** Restored 2026-10-30. The `package-lock.json` changes in platform_service (each
-  `AppBuilder`) and definition_manager came from `npm install` and changed only the
-  package's own version string, so the installed `node_modules` still match.
 - [ ] **C8** Not in git at all: the ACL on `logs/appbuilder` for rootless Docker. It must be
   redone on every new checkout ([AGENTS.md §7](../AGENTS.md#7-traps)).
 - [ ] **C9** (committed by the owner on 2026-10-16 as `cc217ce` "Caching principal
@@ -93,12 +88,12 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   already fails there). Must be released together with C10. On 2026-10-04 also the 7-day
   expiry: `expires_on` on create, the duplicate check and the cleanup skip and delete
   expired requests, new messages
-  ([netsuite-hr-update.md §12.9](netsuite-hr-update.md#129-expiry-after-7-days-since-2026-10-04)).
+  ([netsuite-hr-update.md §12.9](netsuite-hr-update.md#129-expiry-after-7-days)).
   On 2026-10-05 the fix for the stuck "Please wait" card (W27): `components/utils.js`
   (`guardDC()`), `components/data_panel/rcDataPanel.js` and `refresh()` in
   `ABViewOrgChartTeamsComponent.js`
   ([hrteams-widget.md §5](plugins/hrteams-widget.md#5-testing-notes)).
-  [netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change-since-2026-10-03)
+  [netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change)
 - [ ] **C10** Not in git: definitions and data in the local `admin` tenant, 2026-10-03. New
   object `cache-principal-change` and process "Principal Change Approval" (renamed on
   2026-10-04 from "cache-principal-change approval") in NetSuite
@@ -345,7 +340,6 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
 
 - [ ] **D5** Should HR Generalists see Responsibility Centres? The Netsuite Entity scope
   does not list that object, so an HR user's RC section is empty (0 rows; admin sees 14).
-  [netsuite-hr-update.md §7](netsuite-hr-update.md#7-a-test-run-as-a-mock-hr-generalist-2026-10-02)
 - [ ] **D6** How much should HR Generalists read? The Netsuite Entity scope restricts only
   entity, employee, NS Entity, Team and Team Responsibility; every HR user can read all Team
   Assignments and all NetSuite employee records (S35). The HR Teams cross-entity check needs
@@ -364,7 +358,6 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   process. Some emails belong to 14 to 28 employee records in different subsidiaries (seen
   2026-10-03); whether those are one person or a shared placeholder was not checked. If
   placeholders, different people get linked. A stable person id would avoid it.
-  [netsuite-hr-update.md §8](netsuite-hr-update.md#8-a-cross-entity-principal-move-end-to-end-2026-10-03)
 - [ ] **D8** How do the C10 definitions reach production, and when? They must keep their
   ids, go out with the C9 plugin release, and the scope change has to be made by hand in
   Site Administration. Pending "Ask Other Entity HR to Approve" forms should be finished
@@ -375,7 +368,7 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   `entity` table, or no HR user linked to it; PE23), when nobody answers, or when the run
   fails half way. Only an admin deleting the row frees the person. Addressed in the
   working tree on 2026-10-04 (C9, C10): a request expires after 7 days
-  ([netsuite-hr-update.md §12.9](netsuite-hr-update.md#129-expiry-after-7-days-since-2026-10-04)).
+  ([netsuite-hr-update.md §12.9](netsuite-hr-update.md#129-expiry-after-7-days)).
   The box stays open until that is committed.
   [netsuite-hr-update.md §12.8](netsuite-hr-update.md#128-before-this-reaches-production)
 
@@ -620,7 +613,6 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   compiles to `1=0`. The approval form is created with no recipients, the run waits
   forever, and the person is never made principal. Seen twice on 2026-10-03, in both
   directions. The root cause is general ([processes.md §7](core/processes.md#7-traps) trap 31).
-  [netsuite-hr-update.md §8](netsuite-hr-update.md#8-a-cross-entity-principal-move-end-to-end-2026-10-03)
 ---
 
 ## 5. P2: server correctness and reliability
@@ -699,7 +691,7 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   100 ms. [abdesigner.md §13](plugins/abdesigner.md#13-walkthrough-building-an-app-from-scratch-observed)
 - [ ] **R22** platform_service (T): a transient NetSuite error (here SuiteQL **503 Service
   Unavailable** from Akamai) is not retried and reaches the user as `Rejected by NetSuite.`
-  with an empty detail. [netsuite-hr-update.md §7](netsuite-hr-update.md#7-a-test-run-as-a-mock-hr-generalist-2026-10-02)
+  with an empty detail.
 - [ ] **R23** platform_service (T): NetSuite `findAll` passes a `limit` above 1000 straight
   to SuiteQL, which rejects it; callers must page themselves.
   [server-platform.md §9](core/server-platform.md#9-traps) trap 23
@@ -712,7 +704,7 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   more query per relation of the object. In the first approved principal change (55 s,
   2026-10-03), ending one Team Assignment took 15 s, 14 s of it in that read. In the runs
   logged since, that read took 1 to 3 s per end date and a whole change 11 to 20 s.
-  [netsuite-hr-update.md §10.1](netsuite-hr-update.md#101-after-the-redesign-2026-10-03)
+  [netsuite-hr-update.md §10.1](netsuite-hr-update.md#101-with-the-37-element-version-and-the-widgets-dialog)
   and [§12.10](netsuite-hr-update.md#1210-how-long-an-approved-change-takes)
 - [ ] **R26** appbuilder + log_manager (V, T): every write to a NetSuite object logs an
   `EINVALIDINPUTS` developer error from `log_manager.rowlog-create`, whose `row` input must
@@ -775,7 +767,7 @@ All in [processes.md §7](core/processes.md#7-traps).
   at the Form "Ask this User to confirm with the reason" (a popup, no inbox row); 19 more
   wait on unanswered inbox notices. The 15 are left by the HR Teams widget on purpose: it
   hides that popup when it decided no approval is needed, so each such save adds one
-  waiting run. [netsuite-hr-update.md §5](netsuite-hr-update.md#5-run-history-in-this-stack-2026-10-02)
+  waiting run. [netsuite-hr-update.md §5](netsuite-hr-update.md#5-test-data-and-runs-in-this-stack)
   **Fixed in the working tree on 2026-10-03** (C9, C10): the Form and the hiding code are
   gone, so no new run waits on it. Runs already waiting stay so.
 - [ ] **PE12** (T) A run that logs a configuration error is saved as `completed`, not
@@ -842,7 +834,7 @@ All in [processes.md §7](core/processes.md#7-traps).
   developer errors: the answer's call to `process_manager.run` gives up after its resends
   while the run carries on and completes (55 s on 2026-10-03; every run since took 11 to
   20 s and stayed under the limit).
-  [netsuite-hr-update.md §10.1](netsuite-hr-update.md#101-after-the-redesign-2026-10-03)
+  [netsuite-hr-update.md §10.1](netsuite-hr-update.md#101-with-the-37-element-version-and-the-widgets-dialog)
 - [ ] **PE23** (V, T) An Approval whose recipients resolve to nobody is created anyway and
   waits forever. `ABProcessTaskUserApproval._requestNewForm()` passes an empty list on, and
   process_manager `handlers/userform-create.js` creates the form for no user and no role; it

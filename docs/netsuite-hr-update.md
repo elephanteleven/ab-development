@@ -2,16 +2,16 @@
 
 Everything about the "NetSuite HR Update" app (`79e11053-…`), the product app: its objects
 (§1.1), its BPMN processes and what they did in this stack (§1 to §10), who can see what
-(§11), the cross-entity principal change built on 2026-10-03 (§12), and Global HR Update,
+(§11), the cross-entity principal change (§12), and Global HR Update,
 the separate web app that sends change requests into it (§13), and the team assignment
-requests that staff send from it (§14, GitHub global-hr-update#530, since 2026-11-25). The HR Teams
+requests that staff send from it (§14, GitHub global-hr-update#530). The HR Teams
 widget's code is in [hrteams-widget.md](plugins/hrteams-widget.md); its §6 also describes how this
 app wires the widget (objects, data collections, settings), so the two pages overlap a
 little on purpose. How the engine works in general is in [processes.md](core/processes.md).
 
-Read from the running stack on 2026-10-02 to 2026-10-04: definitions through the browser
-factory, run history from `appbuilder-admin`.`SITE_PROCESS_INSTANCE` and
-`SITE_PROCESS_FORM` (read-only SQL), and the test runs described in §7, §8 and §12.
+Sources: the definitions through the browser factory, runs and forms from
+`appbuilder-admin`.`SITE_PROCESS_INSTANCE` and `SITE_PROCESS_FORM` (read-only SQL, §5), and
+test runs in this stack. Each part says which version of a definition it describes.
 
 ---
 
@@ -19,9 +19,9 @@ factory, run history from `appbuilder-admin`.`SITE_PROCESS_INSTANCE` and
 
 | Process (label / definition name) | Starts when | Purpose |
 |---|---|---|
-| Updated Assignments | a **Team Assignment** (NetSuite `customrecord_ccc_team_assignment`) is **updated** | Bookkeeping in `history`, then notify HR. Until 2026-10-03 it also moved a principal assignment between entities with approval |
+| Updated Assignments | a **Team Assignment** (NetSuite `customrecord_ccc_team_assignment`) is **updated** | Bookkeeping in `history`, then notify HR. The 41-element version also moves a principal assignment between entities with approval (§2.4) |
 | Principal Change Approval (first named "cache-principal-change approval") | a `cache-principal-change` row is **added** (by the HR Teams widget) | The cross-entity principal move, with approval (§12) |
-| Team Assignment Request | a `team-change-request` row is **added** (by Global HR Update) | Put a staff member's team assignment request in the inbox of their entity's HR Generalists (§14, since 2026-11-25) |
+| Team Assignment Request | a `team-change-request` row is **added** (by Global HR Update) | Put a staff member's team assignment request in the inbox of their entity's HR Generalists (§14) |
 | New Assignments | a Team Assignment is **added** | Nothing, on purpose: switched off by leaving Start unconnected (§3) |
 | New Submission | a local `employee` row is **added** | Mark it pending, send it to the external approval site, clear the flag |
 | Updated Submission / `external_approval` | a local `employee` row is **updated** | Same, only when it is **not** already pending |
@@ -38,7 +38,7 @@ triggers ([processes.md §4](core/processes.md#4-lifecycle-triggers-from-data-ch
 
 | Kind | Class | Objects | Data lives in |
 |---|---|---|---|
-| AppBuilder (local) object | `ABObject` | `employee`, `entity`, `history`, `cache-principal-change` (since 2026-10-03, §12.3), `team-change-request` (since 2026-11-25, §14), `site user` | MariaDB, the tenant database |
+| AppBuilder (local) object | `ABObject` | `employee`, `entity`, `history`, `cache-principal-change` (§12.3), `team-change-request` (§14), `site user` | MariaDB, the tenant database |
 | NetSuite API object | `ABObjectApiNetsuite` (`isAPI`, `isNetsuite`) | NS Entity, NS Employee Record, Team, Team Assignment, Team Responsibility, Team Strategy, Responsibility Centre, Role Type and the custom lists | NetSuite (REST record API + SuiteQL), primary key `id` |
 
 `entity` vs `NS Entity`: `entity` is the local copy (plus the HR user links, §11); `NS
@@ -65,14 +65,11 @@ There are two versions, and they need different HR Teams code (§2.4):
 
 The rest of this section describes the 17-element version.
 
-On 2026-10-03 its cross-entity part (24 elements) was removed with the owner's go-ahead.
-Moving a principal between entities is now the job of "Principal Change Approval",
-which starts from a row the HR Teams widget writes (§12). 24 elements and 25 flows were
-removed, plus 3 stale connections that were not in the diagram, and the end-principal
-notice no longer names the deleted "Get HR Users in other Entities". The old definitions
-(the process and its 41 elements) are saved in
+This version has no cross-entity part: moving a principal between entities is the job of
+"Principal Change Approval", which starts from a row the HR Teams widget writes (§12). The
+41-element version is saved in
 [backups/definitions/updated-assignments-2026-10-03.json](../backups/definitions/updated-assignments-2026-10-03.json),
-and what the removed blocks did is kept in §9.4 and §9.5 as a record.
+and §9.4 and §9.5 describe its cross-entity blocks.
 
 Flow, read from the diagram's sequence flows:
 
@@ -88,12 +85,11 @@ Flow, read from the diagram's sequence flows:
    - **Yes** → gateway **Do Date End have value?**
      - **Yes** (the principal assignment is being ended) → Approval "Notify of an End
        Principal Assignment" → End.
-     - **No** → "Notify of an Edited Assignment" → End. Until 2026-10-03 this branch was
-       the cross-entity part: a hidden reason Form, the other entity's approval, and the
-       end-and-copy writes (§9.4, §9.5).
+     - **No** → "Notify of an Edited Assignment" → End. In the 41-element version this
+       branch is the cross-entity part instead: a hidden reason Form, the other entity's
+       approval, and the end-and-copy writes (§9.4, §9.5).
 
-All three paths were run on 2026-10-03 after the change and sent the expected notice
-(§12.5).
+Each of the three paths sends the expected notice (tested in this stack).
 
 ### 2.1 What the gateways and tasks really check
 
@@ -105,9 +101,8 @@ Read from the task settings (field ids resolved against the Team Assignment obje
   is today or earlier (the assignment has ended); **No** means it is empty or in the future.
 - "Notify …" tasks are Approval tasks used as inbox notices with a Close button:
   "Notify of an Edited Assignment" and "Notify of an End Principal Assignment" go to this
-  entity's HR. The end notice also named "Get HR Users in other Entities", which was never
-  set on its branch; that reference went with the rework.
-- Removed with the cross-entity part on 2026-10-03, and so no longer true of this process:
+  entity's HR.
+- Issues of the 41-element version that this version does not have:
   PE11 (the hidden reason Form and the runs left waiting on it), PE13 (both Email tasks),
   PE14 and B25 (the recipients of "Ask Other Entity HR to Approve"), PE15 (the heavy
   plucks), PE16 (the wrong entity name on the approval form), PE17 ("Get Job Description"
@@ -116,21 +111,22 @@ Read from the task settings (field ids resolved against the Team Assignment obje
 
 ### 2.2 How the HR Teams widget drives it
 
-Every save the chart makes on an assignment (create, move, end, edit) starts one run, as
-before. Since 2026-10-03 a principal change that needs the other entity's approval saves
-**nothing** to NetSuite, so it starts no "Updated Assignments" run: the widget writes a
-`cache-principal-change` row instead (§12.2).
+Every save the chart makes on an assignment (create, move, end, edit) starts one run. With
+HR Teams `guy/enhancements` and the 17-element version, a principal change that needs the
+other entity's approval saves **nothing** to NetSuite, so it starts no "Updated Assignments"
+run: the widget writes a `cache-principal-change` row instead (§12.2).
 
-Before that, the widget (`ABViewOrgChartTeamsComponent.js:1042-1070` at the time) queued
-the reason Form, saved principal = `"1"` (run **A**, which asked for the reason and the
-other HR's approval) and then principal = `"0"` (run **B**, "Notify of an Edited
-Assignment"). One "make principal" click made two runs, and a principal save that needed
-no approval still queued a Form the widget then hid (PE11). Seen at runtime on 2026-10-03
-(§8).
+With HR Teams `master` and the 41-element version (§2.4), the widget queues the reason
+Form, saves principal = `"1"` (run **A**, which asks for the reason and the other HR's
+approval) and then principal = `"0"` (run **B**, "Notify of an Edited Assignment"). One
+"make principal" click makes two runs. The Form is a popup pushed to the requesting user
+(`ab.task.userform`, [frontend.md §4.5](core/frontend.md#45-other-screens)) and makes no
+inbox row; when the widget decides no approval is needed it hides that popup (PE11), so
+each such save leaves one run waiting at the Form for good.
 
 The widget decides with the HR user's own read rights. The HR scope does not restrict
 Team Assignment or NS Employee Record (§11),
-so a one-entity HR user still sees the other entity's records and the check works (§8).
+so a one-entity HR user still sees the other entity's records and the check works.
 
 ### 2.3 In plain words
 
@@ -205,52 +201,11 @@ have another task after this one").
 
 ---
 
-## 5. Run history in this stack (2026-10-02)
+## 5. Test data and runs in this stack
 
-| Process | completed | waiting (`created`) | error |
-|---|---|---|---|
-| Updated Assignments | 21 | 32 | 13 |
-| New Assignments | 20 (did nothing by design, §3) | | |
-| Updated Submission (`external_approval`) | 3 | | |
-| New Submission | | 2 (since 2026-06-18) | |
-
-`SITE_PENDING_TRIGGER` is empty, and no instance has the `"UUID()"` key from
-[known-issues.md](known-issues.md) B4.
-
-**Waiting Updated Assignments runs (32):**
-
-- 19 wait on a pending "Notify of an Edited Assignment" inbox item (all from 2026-09-14 and
-  09-15). They finish when someone opens and answers it in the inbox. Many of them are likely the "run B" half of a make-principal change (§2.2, inferred).
-- 15 have no pending form at all. Every one of their logs ends right after "Get Entity Name
-  By Principal Assignment ID", so they stopped at the **Form "Ask this User to confirm with
-  the reason"**. A Form task is a popup pushed to the user whose request is running
-  (`ab.task.userform`, [frontend.md §4.5](core/frontend.md#45-other-screens)); it creates no
-  inbox row. The HR Teams widget **hides that popup on purpose** when it decided that no
-  approval is needed: it queues the request without `needUserForm`, and drops any such
-  form that arrives while its queue is empty (`ABViewOrgChartTeamsComponent.js:1521-1556`
-  and `:2450-2470`; the code comment says this stops the next process task). So each
-  in-place save of a current principal assignment that needs no approval leaves one run
-  waiting here for good. Verified in code; the popup and its matching by email were seen
-  at runtime in the approval case (§8).
-- 2 New Submission runs wait on the external "Approve Changes" since June.
-
-**Errors (13, all 2026-09-13 to 09-15; later runs of the same tasks completed, so these
-look fixed since, inferred):**
-
-| Task | Error | Count |
-|---|---|---|
-| Create New Assignment in the other Entity (InsertRecord) | `Cannot read properties of null (reading '_user')`; `req.log is not a function` | 3 + 2 |
-| Get Entity Name By Principal Assignment ID | NetSuite: `Invalid or unsupported search` | 3 |
-| Get Employee ID in this Entity | NetSuite: `Record type 'suiteql' does not exist`; `Invalid URL` | 2 + 2 |
-| Notify Success (Email) | `Cannot read properties of undefined (reading 'users')` | 1 |
-
-Even when the flow works, the Email tasks cannot send today, because email sending is broken
-([known-issues.md](known-issues.md) B1).
-
-Queries used for this section (run them with `npx env-cmd docker compose exec -T db sh -c
-'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < file.sql`; the two tables need an explicit
-`COLLATE utf8mb3_general_ci` on the join, or MariaDB stops with "Illegal mix of
-collations"):
+**Counting runs and forms.** Run SQL with `npx env-cmd docker compose exec -T db sh -c
+'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < file.sql`. The two tables need an explicit
+`COLLATE utf8mb3_general_ci` on the join, or MariaDB stops with "Illegal mix of collations":
 
 ```sql
 USE `appbuilder-admin`;
@@ -261,6 +216,25 @@ SELECT d.name, i.status, COUNT(*) FROM SITE_PROCESS_INSTANCE i
 SELECT name, status, COUNT(*) FROM SITE_PROCESS_FORM GROUP BY name, status;
 ```
 
+A run waiting at a hidden reason Form (§2.2) shows as `created` with no pending form. A run
+whose Email task crashed (PE13) shows as `error` after all its data changes are done, so
+`error` does not mean the change failed. Email tasks cannot send at all
+([known-issues.md](known-issues.md) B1).
+
+**Dynamic facts: test data left in this stack (checked 2026-12-01)**
+
+- NetSuite Sandbox 3, all ended, so the people are "Unplaced" again:
+  - assignment 57005 (employee 1748, AEP 1805, job title "Claude test (ended)");
+  - assignments 57105 to 57108, 57405, 57406, 57505, 57605, 57705 to 57711 and 57805
+    (employees 3126713 in PXY 2715 and 2286202 in PXR 4925, the cross-entity principal
+    tests), all ended on 2026-10-03; 57905, 57906, 58005, 58006, 58007 and 58105 (the
+    expiry tests), ended on 2026-10-03 and 2026-10-04;
+  - Team Responsibilities 2403 and 2503 on assignment 28305 (employee 15414, Global HR
+    Update's team request tests, §14).
+- Tenant: HR Generalist test users hr.mock.aep (entity 1805), hr.mock.pxy (2715) and
+  hr.mock.pxr (4925), with no password, and their `entity` rows; the finished runs and
+  answered forms of those tests; the matching `history` rows.
+
 ---
 
 ## 6. Designer warnings on these processes
@@ -270,132 +244,12 @@ on several query tasks (they only update values), Email "can not resolve the lan
 participant for [.from]" on Notify Success and Notify Fails, Email "Notify Fails" "is
 missing a message", and "No process Tasks defined" (Test). The query warnings are
 expected for update-only tasks (inferred); the Email ones would matter once email works.
-Since 2026-10-03 "Updated Assignments" shows 2 issues (both Email tasks went with the
-rework) and "Principal Change Approval" shows 5, all of the "Save operation" kind.
+In the 37-element version "Updated Assignments" shows 2 issues and "Principal Change
+Approval" shows 5, all of the "Save operation" kind (checked 2026-10-03).
 
 ---
 
-## 7. A test run as a mock HR Generalist (2026-10-02)
-
-NetSuite here is **sandbox 3** (`3540813-sb3.suitetalk.api.netsuite.com`, seen in the
-appbuilder log). The two kinds of objects are in §1.1, the Global HR Update web app in
-§13.
-
-Setup (data only, no definition changed):
-
-- user **hr.mock.aep** (`3e06fd78-…`, no password) with the HR Generalists role;
-- a local `entity` row for NetSuite subsidiary **1805 AEP**, with `User = hr.mock.aep`
-  (what `syncEntities.js` and `importHrGeneralists.js` would write);
-- `POST /auth/switcheroo/<user uuid>` as admin.
-
-As hr.mock.aep, NetSuite HR Update was the only app; the NS Entity data collection held only
-**AEP** (the Netsuite Entity scope worked), with 2 teams, 0 assignments and 23 "Unplaced"
-employees. **Responsibility Centre returned 0 rows** for this user (14 for admin), because
-that object is not listed in the Netsuite Entity scope.
-
-Creating a Team Assignment the way the chart's drop does (`model().create` with begin date,
-employee, team, role type Member, entity, principal 0):
-
-1. Employee 1744 was refused by NetSuite: `Invalid Field Value 1744 for the following field:
-   custrecord_ccc_team_assign_emp_id`. Most employees in the app's "Employee Unassigned"
-   DC for AEP have `isinactive = T`; the HR Teams panel itself hides them, so this only
-   happens outside the UI (W22, withdrawn).
-2. Employee 1748 (active) worked: NetSuite record **57005**. "New Assignments" ran and did
-   nothing, by design (§3).
-3. Setting the end date to `2026-10-02` was accepted, but the reply showed
-   `2026-10-01T17:00:00.000Z`, and re-reading the row returned the dates as `{}` (W23).
-4. "Updated Assignments" first **failed** at "Get HR Users in this Entity":
-   `unknown relation "SandboxItem_Owner__relation"`. A `user` field added in the Claude
-   Sandbox app had given `SITE_USER` a new relation, and process_manager still had the old
-   Objection model cached (B22). After `docker compose restart process_manager` the next
-   run went: history bookkeeping → employee lookups → HR users → "Is Principal Assignment?"
-   → **No** → "Notify of an Edited Assignment" in hr.mock.aep's inbox → answered → End.
-5. One update failed with an empty `Rejected by NetSuite.` message: SuiteQL had answered
-   **503 Service Unavailable** (an Akamai edge error) and nothing retries (R22). Repeating
-   the update worked.
-6. Every write logged `log_manager.rowlog-create` → `"row" must be a valid GUID` and a
-   developer notification: row logs never work for NetSuite rows (R8).
-
-Assignment 57005 stays in NetSuite sandbox 3, ended on 2026-10-02 with job title "Claude
-test (ended)". The mock user, its role link and the AEP `entity` row stay in the tenant.
-Switcheroo was cleared afterwards.
-
----
-
-## 8. A cross-entity principal move, end to end (2026-10-03)
-
-Done in the HR Teams UI as two mock HR users, with the owner's go-ahead to create the test
-data. NetSuite sandbox 3. Data only; no definition was changed on purpose (but see W24 in
-[known-issues.md](known-issues.md)).
-
-### 8.1 Setup
-
-- A real sandbox employee with active records in two entities and no team assignments:
-  employee **3126713** in **PXY** (2715) and **2286202** in **PXR** (4925), same email.
-  New NetSuite employees cannot be created through the AppBuilder object: NetSuite asks for
-  nine custom fields the object does not have (Marital Status, Staff Unit, Position | Role,
-  Organizational Status, Funding Source, Geographic Area of Service, HR Department, Scope,
-  Birth Date).
-- Users **hr.mock.pxy** and **hr.mock.pxr** (HR Generalists, no password), local `entity`
-  rows 2715 → hr.mock.pxy and 4925 → hr.mock.pxr, switching between them with switcheroo.
-- Drag and drop: the browser tool's mouse drag does not start an HTML5 drag in Chrome on
-  Linux, so drops were made by firing `dragstart`, `dragover` and `drop` with one
-  `DataTransfer` on the real elements, which runs the widget's own handlers (recipe in
-  [hrteams-widget.md §5](plugins/hrteams-widget.md#5-testing-notes)).
-
-### 8.2 What happened
-
-| Step | Who | Result |
-|---|---|---|
-| Drop 3126713 on PXY "2715-National Leadership Team", Member | hr.mock.pxy | Assignment **57105**, principal **1** (no principal anywhere else). "New Assignments" ran and did nothing (§3) |
-| Drop 2286202 on PXR "PXR National Leadership Team", Member | hr.mock.pxr | **57106**, principal **0**: the widget found the PXY principal by email |
-| Edit 57106, tick Is Principal, Save | hr.mock.pxr | Card "This user has a Principal Team Assignment in another entity"; `run()` took about 1.5 s. Two runs: A (principal "1") and B (principal "0", "Notify of an Edited Assignment" to hr.mock.pxr) |
-| Reason form | hr.mock.pxr | Arrived about **40 s** after Save (the card says "around 15 seconds"), naming PXY as the principal's entity. Submitted |
-| "Ask Other Entity HR to Approve" | nobody | Created with **no recipients** (B25). A recipient row for hr.mock.pxy was added by hand to `AB_JOINMN_ProcessForm_USER_users` to go on |
-| Approve in the inbox | hr.mock.pxy | 57105 and 57106 got end date = today; new rows **57107** (PXY, principal 0) and **57108** (PXR, principal 1) start today. "Notify Success in App" went to hr.mock.pxr only. Then the Email task "Notify Success" crashed and the run ended as `error` (PE13) |
-| Reverse: edit 57107, tick Is Principal | hr.mock.pxy | Same pattern, and again no recipients (B25, second time). hr.mock.pxr was added by hand and **rejected**: "Is Approved?" → No → "Notify Fails in App" (hr.mock.pxy only) → Email "Notify Fails" crashed the same way. 57107 stayed principal 0 |
-| Cleanup: end 57107 and 57108 | each HR | "Notify of an Edited Assignment", and for 57108 the end-principal branch (Yes, Yes → "Notify of an End Principal Assignment" → End) |
-
-On the charts the principal card has a dark border: after the approval the PXR card had it
-and the PXY card did not.
-
-### 8.3 What it showed
-
-- **The approval never reaches the other entity's HR when the person has records in only
-  one other entity** (B25). "Get Other Entity IDs by this Employee's Email" returns
-  `["2715"]`, but `ABProcessCore.processData()` hands a one-element list back as the bare
-  value, and the `in` rule built from it compiles to `1=0`, so "Get HR Users in other
-  Entities" returns `null` ([processes.md §7](core/processes.md#7-traps) trap 31). The run waits
-  forever and the person is never made principal. The owner's September runs worked
-  because that person had records in two other entities.
-- **The other-entity list "by Principal Assignment" is not filtered by employee** (PE14):
-  155 entities. Plucking their ids through the NetSuite object loaded every team
-  assignment, team, employee and responsibility of those subsidiaries (22 pages of
-  results) on each request (PE15).
-- **Both Email tasks always crash** (PE13): their From is the current participant, the
-  process has no lanes, and `resolveAddresses()` calls `.users` on `undefined`. The run is
-  saved as `error` after all data changes are done, so `error` does not mean the move
-  failed.
-- The widget's own check works for a one-entity HR user, because the HR scope does not
-  restrict Team Assignment and NS Employee Record (S35).
-- Rows written by the process carry the **requesting** HR's email in
-  `custrecord_ccc_team_assign_update_in_app`, also the row written in the other entity.
-- The edit form cannot end an assignment on the day it started (W25), though the process
-  does exactly that. Ending through the model with a JS `Date` stored the day before (W23);
-  a `"YYYY-MM-DD"` string worked.
-
-### 8.4 Left in place
-
-NetSuite sandbox 3: assignments 57105 to 57108 for employees 3126713 and 2286202, all
-starting and ending on 2026-10-03, so the person is "Unplaced" again in both entities.
-Tenant: users hr.mock.pxy and hr.mock.pxr, `entity` rows 2715 and 4925, nine process runs
-(two "New Assignments", seven "Updated Assignments": five completed, two `error` from PE13)
-with their answered inbox forms, and the matching `history` rows. Switcheroo was cleared
-afterwards.
-
----
-
-## 9. "Updated Assignments", block by block (2026-10-03)
+## 9. "Updated Assignments", block by block
 
 Read from the stored definitions (41 elements) with every id resolved to a name. Blocks are
 in flow order. "Start" means the updated Team Assignment row (the trigger data). §9.4 and
@@ -485,10 +339,10 @@ On rejection: "Notify Fails in App" (same recipients) → Email "Notify Fails" (
 
 ---
 
-## 10. Why a principal change is slow (measured 2026-10-03)
+## 10. Why a principal change is slow in the 41-element version
 
-Counted from the process_manager log of the cross-entity run in §8 (run A `cb71ef03` and
-its partner run B), per request:
+Measured on one cross-entity principal change (process_manager log, 2026-10-03), per
+request:
 
 | Part | Time | NetSuite queries |
 |---|---|---|
@@ -523,27 +377,17 @@ timeout, so the log shows "preventing duplicate request" every 5 s while it runs
 resends are dropped and cost little.
 
 
-### 10.1 After the redesign (2026-10-03)
+### 10.1 With the 37-element version and the widget's dialog
 
-Measured the same day with the same person after the change in §12:
-
-| Part | Before | After |
-|---|---|---|
-| Save → the requester can type the reason | about 40 s (a process Form) | 2.7 s (the widget's own dialog) |
-| Reason sent → approval form in the other HR's inbox | 49 s, and none at all when B25 hit | 0.5 s to save the row, 0.2 s more for the form |
-| Approve → change written | 32 s | 55 s, in the background (11 to 20 s in every run since, §12.10) |
-| Runs per change | 2 | 1 |
-
-The approve step still writes two end dates and two new rows in NetSuite, and the platform
-reads each written row back with every relation populated (R25), so its time depends mostly
-on how fast NetSuite answers. In this run one end date took 15 s, 14 s of it in that read;
-in later runs that read took 1 to 3 s (§12.10). Before approval the requester's browser now
-makes about six NetSuite reads in all.
-
-An approve step that takes longer than about 25 s, like this one, also shows
-`Request timed out.` and `EOVERTIME` developer errors in the process_manager log, because
-the inbox answer waits for `process_manager.run` only about 25 s while the run goes on
-(PE22). The run itself completes.
+The requester gets the reason dialog in about 3 s, the approval form reaches the other
+HR's inbox about 0.5 s after the request is saved, and one run does the approved change
+in the background (§12.10). Before approval the requester's browser makes about six
+NetSuite reads in all. The approve step still writes two end dates and two new rows, and
+the platform reads each written row back with every relation populated (R25), so its time
+depends mostly on how fast NetSuite answers. An approve step longer than about 25 s also
+shows `Request timed out.` and `EOVERTIME` developer errors in the process_manager log,
+because the inbox answer waits for `process_manager.run` only about 25 s (PE22); the run
+itself completes.
 
 ---
 
@@ -564,7 +408,7 @@ The role **HR Generalists** (`39ae03d7`) has one scope, **Netsuite Entity**
 | Objects | Rule |
 |---|---|
 | entity, employee, NS Entity, Team, Team Responsibility | Their entity column must be `in_query_field` of the query "entity and employee" |
-| `cache-principal-change` (since 2026-10-03) | `entity_id` **or** `other_entity_id` `in_query_field` the same query: an HR user sees the requests where their entity is either side (tested as hr.mock.pxr and hr.mock.pxy, §12.3) |
+| `cache-principal-change` | `entity_id` **or** `other_entity_id` `in_query_field` the same query: an HR user sees the requests where their entity is either side (tested as hr.mock.pxr and hr.mock.pxy, §12.3) |
 | Team Assignment, NS Employee Record, Team Strategy, the strategy lists, Role Type, Responsibility List | No rule matches them, so the scope gives **full read access** (S35, D6) |
 
 **This is the HR row-level security.** The query "entity and employee" (base object: the
@@ -606,12 +450,13 @@ Assignment, Team, Responsibility Centre, Role Type, Team Responsibility and Resp
 List, with the same query on entity and NS Entity only. HR Generalists do not get
 Responsibility Centres (D5).
 
-Other local data here: `employee` has 2 rows, both `is_approval_pending` (the 2 waiting New
-Submission runs, §5); `history` had 77 rows on 2026-10-03 (§9.1).
+Other local data here (dynamic, checked 2026-10-03): `employee` has 2 rows, both
+`is_approval_pending` (2 New Submission runs waiting on the external "Approve Changes");
+`history` had 77 rows (§9.1).
 
 ---
 
-## 12. The cross-entity principal change (since 2026-10-03)
+## 12. The cross-entity principal change
 
 **In short.** A person (one email) has one principal team assignment at a time, across
 all entities. When an HR user makes someone principal while that person is principal in
@@ -620,18 +465,14 @@ request as one row of a local object, `cache-principal-change`, and changes noth
 NetSuite. The process "Principal Change Approval" sends the approval to the other
 entity's HR and, on Approve, checks NetSuite again and moves the principal: it ends both
 assignments and creates the new pair. The HR users get a notice of the outcome, and an
-open chart updates by itself. A request that nobody answers expires after 7 days. Before
-this rework the same change took about two minutes and over 110 NetSuite requests before
-the approver even saw it; now the requester waits about 3 s, the approval arrives at once,
-and an approved change takes about 10 to 20 s in the background, depending on how fast
-NetSuite answers (§12.10).
+open chart updates by itself. A request that nobody answers expires after 7 days (§12.9).
+The requester waits about 3 s, the approval arrives at once, and an approved change takes
+about 10 to 20 s in the background, depending on how fast NetSuite answers (§12.10). The
+41-element version's costs are in §10.
 
-Status: **built and tested in the local tenant on 2026-10-03, changed and retested on
-2026-10-04** (§12.6); **requests expire after 7 days since 2026-10-04** (§12.9). The
-definitions live only in the local `admin` tenant database, and the HR Teams code is
-committed on branch `guy/enhancements` (`cc217ce`, 2026-10-16) but not on `master`; what is
-left before production is in §12.8. Why
-the old flow was slow is measured in §10. The widget side (dialog, data collection, live
+Status (dynamic, checked 2026-12-01): built and tested in the local `admin` tenant
+database only; the HR Teams code is on branch `guy/enhancements` (`cc217ce`), not on
+`master`; what is left before production is in §12.8. The widget side (dialog, data collection, live
 updates) is also in
 [hrteams-widget.md §3](plugins/hrteams-widget.md#3-the-change-to-principal-flow).
 
@@ -814,82 +655,23 @@ What a builder must know before editing it:
 - Dates come from `ab-current-date`, which the server turns into its own (UTC) date, so
   before 07:00 in Thailand the date is yesterday's (W23, as before).
 
-### 12.5 Test on 2026-10-03 (NetSuite sandbox 3)
-
-Same person as in §8 (3126713 in PXY, 2286202 in PXR), HR users hr.mock.pxy and
-hr.mock.pxr, done in the real UI except where noted.
-
-| Step | Result |
-|---|---|
-| Setup through the model: PXY principal **57405**, PXR member **57505** | 11 s and 7 s per create |
-| hr.mock.pxr: edit 57505, tick Is Principal, Save | Reason dialog after 2.7 s; "PXY" filled in at 4.4 s; an empty reason is refused |
-| Send | Row saved and "Sent for approval" in 0.5 s; approval form in hr.mock.pxy's inbox 0.2 s after the row. No "Updated Assignments" run |
-| hr.mock.pxy approves in the inbox | Both checks Yes; 57405 and 57505 end today; **57605** (PXY, principal 0) and **57406** (PXR, principal 1, job title kept) start today; row `applied`; notice to both. **55 s** in the background |
-| hr.mock.pxy opens the chart | The `applied` row is deleted |
-| hr.mock.pxy: make 57605 principal, Send | Row pending, approval to hr.mock.pxr |
-| hr.mock.pxy: try again | "Already waiting for approval", no dialog |
-| hr.mock.pxr rejects | Row `rejected`; "Principal Change Rejected" to hr.mock.pxy; NetSuite unchanged |
-| hr.mock.pxy opens the chart | The `rejected` row is deleted |
-| Console rows with assignment ids `0`, approved | "Are Both Still Current?" → No, row `failed`, "Principal Change Not Applied" to both |
-| "Updated Assignments", three cases | Principal edited, not ended → "Notify of an Edited Assignment"; principal ended → "Notify of an End Principal Assignment"; non-principal ended → "Notify of an Edited Assignment" |
-
-Before, the same change took about two minutes and over 110 NetSuite requests before the
-approver even saw it. Now the requester waits about 3 s, the approver gets the form at once,
-and the approved change runs in the background. This first run took 55 s, the slowest
-measured: one end date took 15 s, 14 s of it the platform re-reading the written row with
-every relation populated (R25), and the two new rows about 34 s. Every run since took 11 to
-20 s (§12.10).
-
-Left in place: assignments 57405, 57406, 57505 and 57605, all ended on 2026-10-03, so the
-person is "Unplaced" in both entities again. Every notice was closed and every run
-completed. The cache table is empty.
-
-### 12.6 Retest on 2026-10-04 (data collection, new name)
-
-After the widget moved to its own data collection and the process was renamed. Run just
-after midnight in Thailand, so assignments were dated 2026-10-03, the server's (UTC) date.
-
-| Step | Result |
-|---|---|
-| Setup: PXY principal **57705**, PXR member **57805** | |
-| hr.mock.pxr, chart open: edit 57805, Is Principal, Save | "Caution: Creating New Assignment" first (the assignment was over a day old), then the reason dialog; "PXY" filled in after 1.9 s |
-| Server log while saving | One request for the object when the chart loaded, then only the create: the duplicate check asked the server nothing |
-| Try again on the same card | "Already waiting for approval", from the data collection |
-| hr.mock.pxy approves | About 13 s this time. On hr.mock.pxr's open chart: "Approved: … is now principal in PXR." and the row deleted at once. 57706 (PXY, 0) and 57707 (PXR, 1) |
-| The chart after that approval | **Did not** show 57707: the reload the chart started itself when 57805's end date arrived ran before the new rows existed, and `refresh()` only redraws. Fixed with `_refreshWhenIdle()`, which reloads the assignments first |
-| hr.mock.pxy asks, hr.mock.pxr rejects with no chart open | The row stays `rejected`; deleted when hr.mock.pxy next opened the chart |
-| hr.mock.pxr asks again (57708), hr.mock.pxy approves, hr.mock.pxr's chart open | Message at once, then the chart showed the new principal **57711** by itself, 12 s after the approval |
-| Inbox meta for the process | Label "Principal Change Approval" |
-
-Left in place: assignments 57705 to 57711 and 57805, all ended on 2026-10-03. Every
-notice closed, every run completed, cache table empty.
-
 ### 12.7 Full test plan
 
-Written on 2026-10-04 for a manual run of the whole feature. Part A checks that the rest of
-the chart behaves as before; part B covers the approval case. "Tested" marks what was run
-on 2026-10-03/04 (§12.5, §12.6).
+A manual run of the whole feature. Part A checks the rest of the chart; part B covers the
+approval case. "Tested" marks steps already run in this stack.
 
-#### 12.7.1 What changed, and what did not
-
-Changed:
+#### 12.7.1 What the plan covers
 
 1. **The approval case** (a principal in another entity, and the person's record there is
    not "Sent"): the whole of part B.
-2. **Saving a principal assignment that is not ended now sends "Notify of an Edited
-   Assignment"** to this entity's HR, on every path that does it: first principal,
-   same-entity swap, the "Sent" case, editing another field of a principal assignment,
-   moving it within its first day. Before, those runs went into the cross-entity part,
-   stopped at the reason Form the widget hid, and waited for good with no notice (PE11).
-   Seen working on 2026-10-03.
-
-Not changed: who gets principal (`run()`'s rules, §12.1), what the chart writes in every
-other case (drag, move, Change Supervisor, end, the same-entity swap, the "Sent" case),
-the end notices, the notices for non-principal edits, teams, Responsibility Centres,
-responsibilities, and the `history` bookkeeping.
-
-Small: every chart load reads the request table once (one small local query), and charts
-delete finished requests.
+2. **"Notify of an Edited Assignment" on every save of a principal assignment that is not
+   ended**: first principal, same-entity swap, the "Sent" case, editing another field of a
+   principal assignment, moving it within its first day (PE11).
+3. Everything else the chart writes, in part A: drag, move, Change Supervisor, end, the
+   same-entity swap, the "Sent" case, the end notices, the notices for non-principal edits,
+   teams, Responsibility Centres, responsibilities and the `history` bookkeeping.
+4. Every chart load reads the request table once (one small local query), and charts
+   delete finished requests.
 
 #### 12.7.2 Setup
 
@@ -952,7 +734,7 @@ Start: the person is principal in PXY and has a non-principal assignment in PXR.
 | B9 | While B4's request waits, end the PXY principal (or the PXR assignment); then approve | "Are Both Still Current?" No; row `failed`; "Principal Change Not Applied" to both; nothing written. Only tested with made-up ids |
 | B10 | In B1, also change the job title | On approval the new PXR principal has the new title; on rejection nothing changes |
 | B11 | Answer while no chart is open | The row keeps its final status until a chart of either entity loads, which deletes it. Tested |
-| B12 | Optional: as the HR of a third entity, read the request table | Sees nothing (scope). Not tested; a third HR user exists since 2026-10-05: hr.mock.cni (CNI 5451) |
+| B12 | Optional: as the HR of a third entity, read the request table | Sees nothing (scope). Not tested; a third HR user exists: hr.mock.cni (CNI 5451) |
 | B13 | Optional: a person with records in three entities | Only the HR of the entity that holds the principal is asked (before: known issues B25, PE14). Not tested: needs such a person |
 | B14 | An expired request: make one through the model with a past `expires_on` (the widget always sets 7 days ahead; changing the row later does not change the copy the process and the form keep) | The other HR's window shows the red line and only Close. Tested 2026-10-04 |
 | B15 | Close it, or answer Approve through `PUT /process/inbox/<id>` | `expired`; "Principal Change Expired" to this entity's HR; NetSuite unchanged. Tested |
@@ -1020,28 +802,28 @@ no form is pending (§12.7.2 queries).
 1. Commit the HR Teams changes on `guy/enhancements` (six files; `components/utils.js` and
    `components/data_panel/rcDataPanel.js` carry the 2026-10-05 fix for the stuck "Please
    wait" card, known issue W27) and release the plugin, with the owner's go-ahead.
-2. Move the definitions: the object, its 25 fields (`expires_on` since 2026-10-04) and the
+2. Move the definitions: the object, its 25 fields (`expires_on` included) and the
    process (new, 22 elements), and "Updated
    Assignments" (changed, 24 elements deleted). How definitions reach production is not
    documented here yet (an exported app JSON, as `appbuilder_global_hr_update.json` in
    Global HR Update suggests?). The object id must stay `044cda33-…`.
 3. Add the object and its two rules to the "Netsuite Entity" scope in Site Administration
    (§12.3, §11); an import does not do it.
-4. Release the plugin and the definitions together: the new plugin no longer hides the old
-   reason Form, and the old process still raises it.
-5. Finish or cancel any pending "Ask Other Entity HR to Approve" form first; its element no
-   longer exists after the rework, so answering it would fail.
+4. Release the plugin and the definitions together: the new plugin does not hide the old
+   reason Form, and the old process raises it.
+5. Finish or cancel any pending "Ask Other Entity HR to Approve" form first; the new
+   version has no such element, so answering it would fail.
 6. A row stays `pending` if its run fails half way (for example a NetSuite error during the
    writes), if nobody ever answers, or if nobody receives the approval. The approval goes
    to the HR users linked to the other entity's row in the local `entity` table (one row
    per entity, `entity_id` unique; the users in `AB_JOINMN_entity_USER_User`). With no row
    or no linked user the form is created for nobody, without a warning, and the run waits
    forever (PE23). Here only 5 entities have a row (1, 1805, 2715, 4925, 5451), with one
-   HR user each. A pending row blocked new requests for the person until an admin deleted it (D9);
-   since 2026-10-04 it blocks them for 7 days at most and then expires (§12.9). The run
+   HR user each. A pending row blocks new requests for the person for 7 days at most and then expires
+   (§12.9, D9). The run
    itself still waits, and the process has no error branch to clean up after itself.
 
-### 12.9 Expiry after 7 days (since 2026-10-04)
+### 12.9 Expiry after 7 days
 
 Asked for by the owner on 2026-10-04: a request that nobody answers (for example because
 nobody received it, PE23) must not block the person for good, and an answer that comes too
@@ -1077,42 +859,17 @@ and [backups/definitions/cache-principal-change-2026-10-04.json](../backups/defi
   can be sent at once; "Already waiting for approval" says when the request expires; every
   chart load deletes expired rows along with the finished ones; a live `expired` status
   shows the requester "Expired: … You can send the request again." A row without
-  `expires_on` (only rows from before the change could lack it; none exist) counts from
+  `expires_on` (none exist) counts from
   `created_at` in the widget, and as not expired in the process.
 - **Not changed:** the run of an expired request still waits at its approval until
   someone answers, and a form that nobody received stays in the database (PE23). Nothing
   can withdraw a form from an inbox, and a timer process cannot expire requests (known issues
   B4, B12).
 
-**Tested on 2026-10-04**, first in the sandbox
-([processes.md §7.2](core/processes.md#72-expiry-checks-in-an-approval-tested-in-the-sandbox-2026-10-04)),
-then here as hr.mock.pxr and hr.mock.pxy, between 06:00 and 06:40 in Thailand (UTC date
-2026-10-03):
-
-| Test | Result |
-|---|---|
-| Two requests made through the model with `expires_on` 2026-09-30; their window as hr.mock.pxy | Red line "This request expired on 2026-09-30 (UTC)", only Close |
-| Close on one; Approve through `PUT /process/inbox/<id>` on the other | Both: "Has the Request Expired?" Yes, "Mark the Request Expired", "Principal Change Expired" to hr.mock.pxr. No NetSuite step ran |
-| hr.mock.pxy's chart loaded while those two were pending | It deleted both rows; the runs' "Mark the Request Expired" then found no row and went on ([processes.md §7](core/processes.md#7-traps) trap 41) |
-| Setup: PXY principal 57905, PXR member 57906 (Jae Choen Sim), through the model | |
-| hr.mock.pxr: Is Principal on 57906, Save, reason, Send | "Caution: Creating New Assignment", then the dialog; "Sent for approval … If they have not approved it by 10/10/2026 (UTC), the request expires and you can send it again."; the row has `expires_on` 2026-10-10 |
-| The same again | "Already waiting for approval … It expires after 10/10/2026 (UTC); then a new one can be sent." |
-| `expires_on` set to 2026-09-30 by hand (`PUT /app_builder/model/…`), the same again | Not blocked: the reason dialog opened (cancelled), and the old row was deleted |
-| That first request's window as hr.mock.pxy | "Please answer by 2026-10-10 (UTC)", Approve and Reject: the form and the process keep the values the row had when it was created |
-| Reject | "Has the Request Expired?" No, "Is Approved?" No, "Mark the Request Rejected" (the row was already gone), "Principal Change Rejected" |
-| Cleanup | 57905 and 57906 ended on 2026-10-03; the test's notices closed; request table empty |
-
-**Approve after the change**, tested the same day at 07:20 in Thailand (UTC date
-2026-10-04), at the owner's request:
-
-| Step | Result |
-|---|---|
-| Setup through the model: PXY principal 58005, PXR member 58105, both from 2026-10-04 | |
-| hr.mock.pxr: Is Principal on 58105, Save, reason, Send | No "Caution" this time (the assignment was from today); "Sent for approval … by 10/11/2026 (UTC)"; the row has `expires_on` 2026-10-11 |
-| hr.mock.pxy opens the window | "Please answer by 2026-10-11 (UTC)", Approve and Reject |
-| Approve | "Has the Request Expired?" No, "Is Approved?" Yes, both checks Yes; 58005 and 58105 ended on 2026-10-04; 58006 (PXY, principal 0) and 58007 (PXR, principal 1) start on 2026-10-04; row `applied`; "Principal Change Applied" to both HR groups 12 s after the answer. hr.mock.pxr's open chart showed "Approved: Jae Choen Sim is now principal in PXR." and deleted the row |
-| hr.mock.pxr's chart, redrawing after that | First blank, with "Warning: No Team". A test artifact: a hr.mock.pxy chart still loading in a second tab had undone the switch back to hr.mock.pxr, so the redraw read PXR as hr.mock.pxy, who cannot see it (R27). After closing that tab and switching again, the chart showed 58007 as the principal |
-| Cleanup | 58006 and 58007 ended on 2026-10-04; the notices closed; request table empty |
+The expiry check is proven in the sandbox in
+[processes.md §7.2](core/processes.md#72-expiry-checks-in-an-approval-tested-in-the-sandbox-2026-10-04);
+in this stack an expired request ends with "Mark the Request Expired" and "Principal Change
+Expired" and no NetSuite step, and Approve and Reject before expiry work as in §12.2.
 
 Not tested: the live "Expired:" message (it needs a late answer while the requester's chart
 holds the row).
@@ -1120,24 +877,13 @@ holds the row).
 ### 12.10 How long an approved change takes
 
 From the approval answer to the row's `applied`, an approved change takes about 10 to 20 s
-in the background. It ends two assignments and creates two new rows in NetSuite, and the
-platform reads each written row back with every relation populated (R25). Only the first
-run took longer:
+in the background (11 to 20 s in every measured run, process_manager `response time`). It
+ends two assignments and creates two new rows in NetSuite, and the platform reads each
+written row back with every relation populated (R25). One run took 55 s, waiting on slow
+NetSuite answers. Where the time goes in a slow and a typical run, from the appbuilder and
+process_manager logs:
 
-| Run (date and time in Thailand) | Time |
-|---|---|
-| First test, 2026-10-03 (§12.5) | 55 s |
-| Two retests, 2026-10-04 (§12.6) | about 13 s, 12 s |
-| Approve after the expiry change, 2026-10-04 (§12.9) | 12 s |
-| Test, 2026-10-05 09:13 | 16 s |
-| Test, 2026-10-05 09:27 | 11 s |
-| Test, 2026-10-15 13:03 | 20 s |
-
-The last three are the `response time` of process_manager jobs `MslZTkOXVS`,
-`oc0CGB1qok` and `_MF7hS0Yqx`. Where the time went in the slowest and the latest run, from
-the appbuilder and process_manager logs:
-
-| Step | 2026-10-03 (55 s) | 2026-10-15 (20 s) |
+| Step | Slow run (55 s) | Typical run (20 s) |
 |---|---|---|
 | End the first assignment | 15 s, 14 s of it reading the row back | 7 s, 3 s of it reading the row back |
 | End the second assignment | 3 s | 3 s |
@@ -1145,10 +891,10 @@ the appbuilder and process_manager logs:
 | Everything else (checks, reads before each write) | about 3 s | about 5 s |
 
 The NetSuite steps are the same in every run, so the time depends mostly on how fast
-NetSuite answers. That is inference; what the logs show is that in the first run the read-back
-queries of the first end date waited about 13 s for NetSuite's answers. A run longer than
-about 25 s also logs `Request timed out.` and `EOVERTIME` developer errors, although it
-completes (PE22); the 2026-10-15 run finished about 5 s under that limit.
+NetSuite answers. That is inference; what the logs show is that in the slow run the
+read-back queries of the first end date waited about 13 s for NetSuite's answers. A run
+longer than about 25 s also logs `Request timed out.` and `EOVERTIME` developer errors,
+although it completes (PE22).
 
 ---
 
@@ -1213,7 +959,7 @@ The local tables keep their `AB_GlobalHRUpdate_*` names, the app's earlier name 
 
 ---
 
-## 14. Team assignment requests from Global HR Update (since 2026-11-25)
+## 14. Team assignment requests from Global HR Update
 
 [CruGlobal/global-hr-update#530](https://github.com/CruGlobal/global-hr-update/issues/530),
 "My Team Assignments". Staff see their team assignments in Global HR Update (a new tab),
@@ -1254,12 +1000,12 @@ primary key `uuid`. Plain fields only, ids as text, like `cache-principal-change
 | `memo`, `hr_notes` | long text | The staff member's message; the HR Generalist's answer |
 | `resolved_by`, `resolved_on` | text, date | The HR Generalist's email and the day it was resolved |
 
-Created from the browser console (frontend.md §11). In a test on 2026-11-25, as admin through
-`/app_builder/model/<id>`: create, read with a `where`, update and delete all answered 200;
-`resolved_on` `"2026-11-25"` came back as `2026-11-25T00:00:00.000Z`; `updated_at` did not
-change on the update. The browser gets `csv_packed` answers; Global HR Update's client sends
-`skipPack: true`. Global HR Update's own service user can create, read and update rows (seen
-in the end-to-end test, §14.4); locally that user is `admin`.
+Created from the browser console (frontend.md §11). As admin through
+`/app_builder/model/<id>`, create, read with a `where`, update and delete all work; a
+`resolved_on` of `"2026-11-25"` comes back as `2026-11-25T00:00:00.000Z`, and `updated_at`
+does not change on an update. The browser gets `csv_packed` answers; Global HR Update's
+client sends `skipPack: true`. Global HR Update's own service user can create, read and
+update rows; locally that user is `admin`.
 
 ### 14.2 The process "Team Assignment Request"
 
@@ -1276,11 +1022,8 @@ closes it on "Resolve" with `POST /process/external`. The inbox heading is the p
 label. The URL's host is hard-coded per tenant, like "New Submission"'s `/approve`, so a
 production import needs the production host.
 
-**Test on 2026-11-25** (local tenant, request for entity 2715 = PXY): the row created the
-inbox form at once with the URL above; with switcheroo, hr.mock.pxy saw it and hr.mock.pxr
-did not; updating the row started no second run; `POST /process/external` closed the form
-(`processed`) and the run completed (created → user form → End). The test row was deleted;
-the finished run and form stay in `SITE_PROCESS_INSTANCE` / `SITE_PROCESS_FORM`.
+Only the HR Generalists of the row's entity see the form (with switcheroo, hr.mock.pxy
+sees a PXY request and hr.mock.pxr does not).
 
 Limits to know:
 
@@ -1293,63 +1036,34 @@ Limits to know:
 
 ### 14.3 Backups and open points
 
-- Before: every definition row, in
-  [backups/definitions/admin-tenant-definitions-2026-11-25.json](../backups/definitions/admin-tenant-definitions-2026-11-25.json)
-  (713 rows). After: the 20 new rows (object, 15 fields, process, 3 elements) in
+- The 20 rows of this feature (object, 15 fields, process, 3 elements) are in
   [team-assignment-request-2026-11-25.json](../backups/definitions/team-assignment-request-2026-11-25.json),
-  for an import elsewhere.
+  for an import elsewhere. The full tenant dump taken before it
+  (`backups/definitions/admin-tenant-definitions-2026-11-25.json`, 713 rows) stays local
+  and is in `.gitignore`.
 - Open: the production NetSuite integration role
   Global HR Update uses must be allowed to create and edit Team Assignment and Team
   Responsibility records (today it edits employee records only; not checked); questions
   for Wei and Ed about scope and begin date of an added responsibility, removing by end
   date or delete, and whether staff may change principal or ask for a new assignment.
 
-### 14.4 End-to-end test (2026-11-25)
+### 14.4 Signing in locally
 
-Run in the owner's Chrome against this stack and Global HR Update's branch
-`guy/team-assignments` (not committed) on http://localhost:23803, which talks to NetSuite
-Sandbox 3. The owner approved one write on Sandbox 3 and its revert. Staff: employee 15414 in
-PXY (2715). HR Generalist: hr.mock.pxy, through switcheroo in AppBuilder and the dev sign-in
-of Global HR Update.
-
-| Step | Result |
-|---|---|
-| Staff opens My Team | 2 assignments, principal first with its badge |
-| Propose a Change: title "Claude Test Title" and Technology / Team-Detail on assignment 28305; and a Help request | Two rows (Submitted, `entity_id` 2715, `current` / `proposed` JSON), two runs, two inbox forms with the http URL and `?task=`; "Change requested" tag; My Requests lists both |
-| hr.mock.pxy opens the inbox | Both items; Global HR Update's review page loads in the inbox iframe with before and after |
-| Help: Mark as Pending, then Resolve | Pending keeps the task; Resolve sets the row Resolved and closes the form; the run completes |
-| Proposed change: Resolve (HR Update signed in with the HRG's **username**) | **Failed cleanly**: NetSuite refused `hr.mock.pxy` in `custrecord_ccc_team_assign_update_in_app` (an email field). Nothing written; row stayed Submitted and the task open. Fixed on the branch the same day: the gate keeps the matched AppBuilder user's email and writes that |
-| Resolve again (after the fix) | 28305 title set; Team Responsibility 2403 created and linked; `_in_app` fields = the HRG's email; row Resolved, `resolved_by` an email; inbox empty. The HR Teams chart showed the new title at once |
-| Revert as a new staff request (title cleared, 2403 removed), HRG resolves | 28305 title empty again; 2403 end-dated 2026-11-25, not deleted. 3 rows Resolved, 0 pending forms, 4 runs completed |
-
-Seen along the way:
-
-- Global HR Update keeps sessions in memory (MemoryStore), so each reload of its server (its
-  `node --watch` restarts on every back-end edit) signs everyone out and loses the task id the
-  review page keeps; the HR Generalist then gets a plain "Forbidden" until they sign in again
-  and reopen the task from the inbox.
-- A responsibility ended today first still showed as current to the staff member. Cause
-  (found by Global HR Update's session): its query compared with NetSuite's `SYSDATE`, which
-  runs in America/New_York, while Resolve writes the UTC date. Fixed on the branch to compare
-  with the same UTC date; after a server restart the staff page no longer listed 2403
-  (checked 2026-11-25). The restart was needed because `node --watch` missed the edit.
-- **"Forbidden" in the inbox iframe, locally.** In development Global HR Update skips Okta
-  and takes its identity from the last `?email=` set in that browser (`back-end/index.js`),
-  not from the AppBuilder user who opens the inbox. After sending a request as yourself, the
-  same browser is still signed in to Global HR Update as that staff member, so its
-  `/admin/*` gate finds no HR Generalist and answers 403 "Forbidden". Seen 2026-11-26 for a
-  request in entity 1, whose only HR Generalist is `admin`. The owner's way, as with
-  `/approve`: open `http://localhost:23803/listOptions?email=admin@email.com` (any HR
-  Generalist of the entity; the gate takes a username or an email), then open the task's
-  URL from `SITE_PROCESS_FORM.data` (`/team-request/<uuid>?task=<form uuid>`) in the same
-  browser, which keeps the task id; or reopen the task from the inbox. Checked 2026-11-26:
-  the page then loads the request with Pending and Resolve. A server restart also clears the
-  identity (MemoryStore). In production each person signs in through Okta, so this does
-  not apply there (inference).
+- In development Global HR Update skips Okta and takes its identity from the last
+  `?email=` set in that browser (`back-end/index.js`), not from the AppBuilder user who
+  opens the inbox. A browser that just sent a request as a staff member gets a plain
+  "Forbidden" in the inbox iframe, because the `/admin/*` gate finds no HR Generalist.
+  Open `http://localhost:23803/listOptions?email=<HR Generalist username or email>`
+  first, then the task's URL from `SITE_PROCESS_FORM.data`
+  (`/team-request/<uuid>?task=<form uuid>`) in the same browser, or reopen the task from
+  the inbox. In production each person signs in through Okta, so this does not apply
+  there (inference).
+- Global HR Update keeps sessions in memory, so each restart of its server (its
+  `node --watch` restarts on every back-end edit) signs everyone out and loses the task id
+  the review page keeps. The HR Generalist then gets "Forbidden" until they sign in again
+  and reopen the task.
 - The HR Teams chart counts only an empty end date as current; Global HR Update also keeps
   rows whose end date is still to come.
-- The test rows stay in the local `team-change-request` table as a record.
-
 
 ### 14.5 Watching a request through AppBuilder
 

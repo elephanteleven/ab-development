@@ -56,10 +56,10 @@ trap 30).
 Users: `admin` (active) and `_system_` (inactive; the identity background jobs run as).
 Test users added on 2026-10-02 (no passwords, used through switcheroo): `sandbox.viewer`
 (role Sandbox Viewer, §3.1) and `hr.mock.aep` (HR Generalists, linked to
-entity 1805 AEP, [netsuite-hr-update.md §7](../netsuite-hr-update.md#7-a-test-run-as-a-mock-hr-generalist-2026-10-02)).
+entity 1805 AEP, [netsuite-hr-update.md §5](../netsuite-hr-update.md#5-test-data-and-runs-in-this-stack)).
 Added on 2026-10-03, the same way: `hr.mock.pxy` (entity 2715 PXY) and `hr.mock.pxr`
-(entity 4925 PXR), for the cross-entity test in
-[netsuite-hr-update.md §8](../netsuite-hr-update.md#8-a-cross-entity-principal-move-end-to-end-2026-10-03).
+(entity 4925 PXR), for the cross-entity tests
+([netsuite-hr-update.md §5](../netsuite-hr-update.md#5-test-data-and-runs-in-this-stack)).
 Added on 2026-10-05 at the owner's request: `hr.mock.cni`
 (`eaca2504-6d9a-479d-a832-b1171c183dfb`, HR Generalists, entity 5451 "CNI - NS Track"),
 made with REST calls from a JSON page so the portal never loaded as admin

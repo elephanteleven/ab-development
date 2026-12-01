@@ -229,7 +229,7 @@ Triggered by double-clicking an assignment record → **Edit Team Assignment** �
 **Is Principal** → Save. Rebuilt on 2026-10-03 on branch `guy/enhancements`, committed
 there as `cc217ce` on 2026-10-16.
 This section is the widget's side; the whole feature (object, scope, process, tests, test
-plan) is in [netsuite-hr-update.md §12](../netsuite-hr-update.md#12-the-cross-entity-principal-change-since-2026-10-03).
+plan) is in [netsuite-hr-update.md §12](../netsuite-hr-update.md#12-the-cross-entity-principal-change).
 
 1. Save handler calls `_checkIfDataChanged()`; bails if nothing changed.
 2. Confirm dialogs where they apply: *"Caution: Creating New Assignment"* (changing Role
@@ -265,7 +265,7 @@ The requests live in the widget's own data collection, `DcContainer.list.princip
 (a runtime DC made with `createCustomDCByObjID(..., {loadAll: true})`, like the others;
 not a saved definition, not linked to the entity). It is loaded once when the chart starts;
 the duplicate check reads it, the create adds the new row to it, and nothing else asks the
-server. Since 2026-10-04:
+server. On `guy/enhancements`:
 
 - `_onPrincipalChangeUpdate()` listens to the DC's `update` event. The server sends a row's
   changes to every browser that loaded or created it, so when the process sets
@@ -281,19 +281,19 @@ server. Since 2026-10-04:
   server's broadcast room is per row), so the duplicate check can miss them; the process's
   NetSuite re-check makes such a duplicate harmless.
 
-**Expiry (since 2026-10-04).** `PRINCIPAL_CHANGE_EXPIRY_DAYS` is 7.
+**Expiry.** `PRINCIPAL_CHANGE_EXPIRY_DAYS` is 7.
 `_principalChangeNewExpiryDay()` gives today + 7 as a UTC day, `_principalChangeExpiryDay()`
 reads a row's `expires_on` (or `created_at` + 7 for a row without it),
 `_isPrincipalChangeExpired()` compares that with today's UTC day, `_principalChangeDay()`
 reads a date field whichever way it arrives (the browser model gives local midnight, the
 server UTC midnight), and `_principalChangeDayText()` shows a UTC day in the user's date
 format. Design, the approval window and the tests:
-[netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days-since-2026-10-04).
+[netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days).
 
-Measured on 2026-10-03 with a one-entity HR user: Save → reason dialog 2.7 s, the other
-entity's name in the dialog at 4.4 s, Send → saved in 0.5 s. On 2026-10-04 an approval
-reached the requester's open chart as a message and a redrawn chart 12 s after the other
-HR approved ([netsuite-hr-update.md §12.6](../netsuite-hr-update.md#126-retest-on-2026-10-04-data-collection-new-name)).
+Timing with a one-entity HR user (measured 2026-10-03/04): Save → reason dialog 2.7 s, the
+other entity's name in the dialog at 4.4 s, Send → saved in 0.5 s; an approval reaches the
+requester's open chart as a message and a redrawn chart about 12 s after the other HR
+approves ([netsuite-hr-update.md §12.10](../netsuite-hr-update.md#1210-how-long-an-approved-change-takes)).
 
 **Removed on 2026-10-03 on `guy/enhancements`:** the `"1"`-then-`"0"` saves,
 `_addUserFormQueue()`, the `ab.task.userform` listener override with its hard-coded
@@ -302,9 +302,9 @@ exist only to hide the reason Form that the 41-element "Updated Assignments" rai
 every principal save; the 17-element version has no such Form
 ([netsuite-hr-update.md §2](../netsuite-hr-update.md#2-updated-assignments)).
 With them, a principal save that needed no approval left a run waiting on a hidden Form
-for good (PE11), and other edits in the same form were dropped (W26). Measured runs of the
-old flow are in
-[netsuite-hr-update.md §8](../netsuite-hr-update.md#8-a-cross-entity-principal-move-end-to-end-2026-10-03).
+for good (PE11), and other edits in the same form were dropped (W26). Where that flow
+spends its time is in
+[netsuite-hr-update.md §10](../netsuite-hr-update.md#10-why-a-principal-change-is-slow-in-the-41-element-version).
 
 **`master` still has all of the above** (1.0.25 on staging since 2026-11-04, 1.0.21 on
 production), and it needs the 41-element process, which this tenant runs again since
@@ -598,7 +598,7 @@ moves:
 relation populated; the content DC (Team Assignment, linked to the entity, filter "begin
 date set AND ((begin ≤ today AND end > today) OR no end date)", Responsibilities
 populated); role types, strategies, strategy codes, sub-strategies and the responsibility
-list (all `loadAll`); since 2026-10-04 (uncommitted) the principal-change requests
+list (all `loadAll`); on `guy/enhancements` also the principal-change requests
 (`cache-principal-change`, `loadAll`, not linked to the entity, §3); and one display DC per
 object in `contentDisplayedFields`, for example NS Employee Record linked to the entity.
 Cards, drop checks and the data panel all read these copies, not the app's DCs.
@@ -637,8 +637,7 @@ older copy of the same settings. Inferred: a leftover from editing; nothing show
   through `createData()`; nothing is asked (`ABViewOrgChartTeamsComponent.js:294-404`). If
   the person already has a card in that team, a drop on the same section does nothing, and
   a drop on another section moves the card (in place within a day of its start, otherwise
-  by ending it and creating a new one). Seen at runtime on 2026-10-03
-  ([netsuite-hr-update.md §8](../netsuite-hr-update.md#8-a-cross-entity-principal-move-end-to-end-2026-10-03)).
+  by ending it and creating a new one).
 - **Move a member to another team** first opens a "Change Supervisor for …" dialog; so
   does a move to the other section of the same team (seen 2026-11-03). Choosing a leader
   of the new team and confirming writes `custentity_ccc_supervisor` (with
@@ -669,7 +668,7 @@ older copy of the same settings. Inferred: a leftover from editing; nothing show
 |---|---|---|
 | New Assignments | Team Assignment **added** | Nothing: switched off on purpose by leaving Start unconnected ([netsuite-hr-update.md §3](../netsuite-hr-update.md#3-new-assignments-is-switched-off-on-purpose)) |
 | Updated Assignments | Team Assignment **updated** | Update the `history` records, then an in-app notice to this entity's HR: "Notify of an Edited Assignment", or "Notify of an End Principal Assignment" when a principal assignment ends. 17 elements since 2026-10-03; before, it also ran the cross-entity approval (41 elements) |
-| Principal Change Approval | `cache-principal-change` row **added** by the edit form | Ask the other entity's HR to approve a principal change, check NetSuite again, end and copy the assignments on both sides, notify both HR groups ([netsuite-hr-update.md §12](../netsuite-hr-update.md#12-the-cross-entity-principal-change-since-2026-10-03)) |
+| Principal Change Approval | `cache-principal-change` row **added** by the edit form | Ask the other entity's HR to approve a principal change, check NetSuite again, end and copy the assignments on both sides, notify both HR groups ([netsuite-hr-update.md §12](../netsuite-hr-update.md#12-the-cross-entity-principal-change)) |
 | New Submission, Updated Submission | local `employee` **added** / **updated** (Updated only when the row is not already pending) | Mark it pending approval, then an External task "Approve Changes" pointing at `https://localhost:23803/approve/<netsuite_id>?subsidiary=<entity_id>`, the Global HR Update site ([netsuite-hr-update.md §13](../netsuite-hr-update.md#13-global-hr-update-the-sibling-web-app)) |
 | Test | | Empty |
 

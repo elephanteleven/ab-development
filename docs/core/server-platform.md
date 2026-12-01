@@ -9,7 +9,7 @@ file_processor, process_manager, user_manager), with class_core nested in it as
 in `/app/AppBuilder`). This page cites appbuilder's copy, `developer/appbuilder/AppBuilder`.
 
 Verified against `544b83a` ("Update version 1.14.21") on 2026-10-01, then with a local
-knex pool `min: 0` (known issue C4, dropped on 2026-10-30). Since 2026-10-30 each copy is at
+knex pool `min: 0` (known issue C4, not applied). Each copy is at
 the commit its service records, with no local edits: `544b83a` in appbuilder,
 definition_manager and process_manager, `d8d8f49` (1.14.22, class_core 2.20.1) in
 custom_reports, file_processor and user_manager. Paths are relative to platform_service's

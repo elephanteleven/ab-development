@@ -450,7 +450,7 @@ Verified in code unless marked inferred.
 22. **Form tasks depend on the request user:** skipped for timer/`_system_` runs, sent to
     whoever's request is running, and a closed popup leaves the instance waiting forever
     (inferred). The HR Teams widget hides some of these popups on purpose
-    ([netsuite-hr-update.md §5](../netsuite-hr-update.md#5-run-history-in-this-stack-2026-10-02)).
+    ([netsuite-hr-update.md §5](../netsuite-hr-update.md#5-test-data-and-runs-in-this-stack)).
 23. Server-side code execution: InsertRecord formula mode `eval`s strings built from record
     values; Email messages and External URLs are EJS templates (inferred risk).
 24. Accounting SQL is built by string interpolation, and the procedures exist only in
@@ -470,8 +470,8 @@ Verified in code unless marked inferred.
     Roles", "TestSendMail"); TestSendMail stores a literal email where a data key belongs,
     so it errors every time (inferred).
 
-Seen at runtime on 2026-10-03 (NetSuite HR Update,
-[netsuite-hr-update.md §8](../netsuite-hr-update.md#8-a-cross-entity-principal-move-end-to-end-2026-10-03)):
+Seen at runtime in NetSuite HR Update's cross-entity principal change
+([netsuite-hr-update.md §12](../netsuite-hr-update.md#12-the-cross-entity-principal-change)):
 
 31. **A one-element list from an earlier task arrives as a bare value.**
     `ABProcessCore.processData()` (class_core) collects answers with lodash `_concat`,
@@ -543,7 +543,7 @@ Seen at runtime on 2026-10-03 (NetSuite HR Update,
     `ABQLRowUpdate.do()` (platform_service `platform/ql/`) logs
     `no data provided to ABQLRowUpdate` to the console and passes on, so a run whose
     record was deleted meanwhile carries on to its next task (seen 2026-10-04, §7.2 and
-    [netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days-since-2026-10-04)).
+    [netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days)).
 42. **Gateway date rules compare calendar days in process_manager's time zone.**
     `FilterComplexCore.dateValid()` evaluates `less_current`, `greater_current`,
     `less_or_equal_current` and `greater_or_equal_current` with `setHours(0, 0, 0, 0)` on
@@ -581,7 +581,7 @@ read the two newest runs' logs.
 
 Built from the console (§6.1) in the local test app before the same design went into
 "Principal Change Approval"
-([netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days-since-2026-10-04)):
+([netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days)):
 an object with a date field `expires_on`, and a process trigger → Approval → "Has the
 Request Expired?" (`less_current` / `greater_or_equal_current` on the trigger's date) → "Is
 Approved?" → a status update. The Approval's form shows a red line and a Close button when
