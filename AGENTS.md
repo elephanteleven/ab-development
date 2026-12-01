@@ -79,6 +79,10 @@ exact action.
   to its 2026-10-03 version (41 elements, with the reason Form) for the GitHub #537 tests
   with HR Teams `master`; how, and how to switch back, is in
   [docs/netsuite-hr-update.md §2.4](docs/netsuite-hr-update.md#24-switching-versions-in-this-tenant).
+  On 2026-11-25 the owner approved new NetSuite HR Update definitions for GitHub
+  global-hr-update#530: the object `team-change-request` and the process "Team Assignment
+  Request", built that day ([docs/netsuite-hr-update.md §14](docs/netsuite-hr-update.md#14-team-assignment-requests-from-global-hr-update-since-2026-11-25)).
+  The Global HR Update side of that issue belongs to that repo's own session.
   These exceptions do not extend to other definitions.
 - **NetSuite data: only what the HR Teams chart can write** (owner, 2026-10-03). You may
   create or edit Team, Team Assignment and Team Responsibility records, and anything else
@@ -421,7 +425,7 @@ before changing it.
 
 | Page | Covers |
 |---|---|
-| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes and run history, who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, tests, full test plan, production checklist; built 2026-10-03, retested 2026-10-04; the widget code committed on HR Teams `guy/enhancements` as `cc217ce` on 2026-10-16, not on `master`), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner, 2026-10-04) |
+| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes and run history, who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, tests, full test plan, production checklist; built 2026-10-03, retested 2026-10-04; the widget code committed on HR Teams `guy/enhancements` as `cc217ce` on 2026-10-16, not on `master`), the team assignment requests from Global HR Update (`team-change-request` and "Team Assignment Request", GitHub global-hr-update#530, §14, since 2026-11-25), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner, 2026-10-04) |
 | [`known-issues.md`](docs/known-issues.md) | The backlog: every known problem with an ID and a priority, plus fixes not yet committed |
 | [`testing.md`](docs/testing.md), [`orchestration.md`](docs/orchestration.md) | Test harnesses and testing by hand in the browser (switcheroo, REST calls from the console); compose/env/script reference tables for this repo |
 

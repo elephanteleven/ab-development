@@ -3,7 +3,8 @@
 Everything about the "NetSuite HR Update" app (`79e11053-…`), the product app: its objects
 (§1.1), its BPMN processes and what they did in this stack (§1 to §10), who can see what
 (§11), the cross-entity principal change built on 2026-10-03 (§12), and Global HR Update,
-the separate web app that sends change requests into it (§13). The HR Teams
+the separate web app that sends change requests into it (§13), and the team assignment
+requests that staff send from it (§14, GitHub global-hr-update#530, since 2026-11-25). The HR Teams
 widget's code is in [hrteams-widget.md](plugins/hrteams-widget.md); its §6 also describes how this
 app wires the widget (objects, data collections, settings), so the two pages overlap a
 little on purpose. How the engine works in general is in [processes.md](core/processes.md).
@@ -20,6 +21,7 @@ factory, run history from `appbuilder-admin`.`SITE_PROCESS_INSTANCE` and
 |---|---|---|
 | Updated Assignments | a **Team Assignment** (NetSuite `customrecord_ccc_team_assignment`) is **updated** | Bookkeeping in `history`, then notify HR. Until 2026-10-03 it also moved a principal assignment between entities with approval |
 | Principal Change Approval (first named "cache-principal-change approval") | a `cache-principal-change` row is **added** (by the HR Teams widget) | The cross-entity principal move, with approval (§12) |
+| Team Assignment Request | a `team-change-request` row is **added** (by Global HR Update) | Put a staff member's team assignment request in the inbox of their entity's HR Generalists (§14, since 2026-11-25) |
 | New Assignments | a Team Assignment is **added** | Nothing, on purpose: switched off by leaving Start unconnected (§3) |
 | New Submission | a local `employee` row is **added** | Mark it pending, send it to the external approval site, clear the flag |
 | Updated Submission / `external_approval` | a local `employee` row is **updated** | Same, only when it is **not** already pending |
@@ -36,7 +38,7 @@ triggers ([processes.md §4](core/processes.md#4-lifecycle-triggers-from-data-ch
 
 | Kind | Class | Objects | Data lives in |
 |---|---|---|---|
-| AppBuilder (local) object | `ABObject` | `employee`, `entity`, `history`, `cache-principal-change` (since 2026-10-03, §12.3), `site user` | MariaDB, the tenant database |
+| AppBuilder (local) object | `ABObject` | `employee`, `entity`, `history`, `cache-principal-change` (since 2026-10-03, §12.3), `team-change-request` (since 2026-11-25, §14), `site user` | MariaDB, the tenant database |
 | NetSuite API object | `ABObjectApiNetsuite` (`isAPI`, `isNetsuite`) | NS Entity, NS Employee Record, Team, Team Assignment, Team Responsibility, Team Strategy, Responsibility Centre, Role Type and the custom lists | NetSuite (REST record API + SuiteQL), primary key `id` |
 
 `entity` vs `NS Entity`: `entity` is the local copy (plus the HR user links, §11); `NS
@@ -1208,3 +1210,143 @@ The local tables keep their `AB_GlobalHRUpdate_*` names, the app's earlier name 
   iframed inside AppBuilder; that needs HTTPS.
 - Progress is pushed with Server-Sent Events on `/events`; long requests answer 202 and
   stream results.
+
+---
+
+## 14. Team assignment requests from Global HR Update (since 2026-11-25)
+
+[CruGlobal/global-hr-update#530](https://github.com/CruGlobal/global-hr-update/issues/530),
+"My Team Assignments". Staff see their team assignments in Global HR Update (a new tab),
+propose a change (job title, role type, responsibilities from the curated list), or ask
+their HR Generalists for help. Each request becomes one row in AppBuilder, and the HR
+Generalists of the staff member's entity review it from their AppBuilder inbox. The spec
+is Wei's Google Doc "Team Assignments & Correction Requests" (linked from the issue);
+decisions from the issue thread: status goes Submitted > Pending > Resolved ("Pending" =
+waiting on someone), a request goes to all HR Generalists of the entity, and staff see
+their own requests and the HR notes.
+
+**Who builds what** (owner, 2026-11-25). Global HR Update's own session builds everything
+in `../global-hr-update`: the tab, the staff requests, the review page for HR Generalists,
+and the NetSuite writes. This repo's side is only the AppBuilder definitions below. The
+owner approved creating them in NetSuite HR Update on 2026-11-25. The work does not depend
+on the cross-entity principal change (§12), which is not merged.
+
+**Why the review page lives in Global HR Update, not in an AppBuilder form.** An inbox
+Approval returns only the clicked button to the process, so HR notes typed into it are
+lost; an External returns its data as one JSON string no gateway can read; and a process
+cannot loop over a list of responsibility changes (SubProcess runs once, processes.md
+trap 2). So the process only routes the request, in the same way "New Submission" routes
+`employee` rows to `/approve` (§4, §13): [processes.md §5](core/processes.md#5-inbox-and-user-forms).
+
+### 14.1 The object `team-change-request`
+
+`0b0a6799-7b86-41d6-a5ff-ef4070a4f961`, table `AB_NetSuiteHRUpdate_teamchangerequest`,
+primary key `uuid`. Plain fields only, ids as text, like `cache-principal-change`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `request_type` | text | `propose_change`, `help` or `missing_assignment` |
+| `status` | text | `Submitted` (Global HR Update creates it so), `Pending`, `Resolved` (set only by Global HR Update's review page) |
+| `netsuite_employee_id`, `entity_id` | text | The staff member's NetSuite employee record and its subsidiary id (same as `employee.entity_id`). `entity_id` also picks the HR Generalists (§14.2) |
+| `assignment_id`, `team_id`, `team_name` | text | The Team Assignment and team the request is about; `assignment_id` empty for `missing_assignment` |
+| `requester_email`, `requester_name` | text | The staff member |
+| `current`, `proposed` | long text | JSON: what the staff member saw, and what they propose (list ids, not labels). One row per assignment |
+| `memo`, `hr_notes` | long text | The staff member's message; the HR Generalist's answer |
+| `resolved_by`, `resolved_on` | text, date | The HR Generalist's email and the day it was resolved |
+
+Created from the browser console (frontend.md §11). In a test on 2026-11-25, as admin through
+`/app_builder/model/<id>`: create, read with a `where`, update and delete all answered 200;
+`resolved_on` `"2026-11-25"` came back as `2026-11-25T00:00:00.000Z`; `updated_at` did not
+change on the update. The browser gets `csv_packed` answers; Global HR Update's client sends
+`skipPack: true`. Global HR Update's own service user can create, read and update rows (seen
+in the end-to-end test, §14.4); locally that user is `admin`.
+
+### 14.2 The process "Team Assignment Request"
+
+`86480ce7-449f-459c-9968-d736a7385ca5`, 3 elements:
+
+| Element | Does |
+|---|---|
+| Request Added | trigger: `team-change-request` **added** (updates start nothing) |
+| Review a Team Assignment Request | External to role **HR Generalists**, filtered (`scopeQuery`) to users whose query "entity and employee" returns an `entity_id` equal to the row's `entity_id`. URL `http://localhost:23803/team-request/{%= Request_Added.data.uuid %}` (plain http: the local Global HR Update serves no https, so the `https://` that "New Submission"'s `/approve` task uses does not load here), and AppBuilder appends `?task=<form uuid>` |
+| End | |
+
+Global HR Update's page keeps the task open for "Pending" (it only updates the row) and
+closes it on "Resolve" with `POST /process/external`. The inbox heading is the process
+label. The URL's host is hard-coded per tenant, like "New Submission"'s `/approve`, so a
+production import needs the production host.
+
+**Test on 2026-11-25** (local tenant, request for entity 2715 = PXY): the row created the
+inbox form at once with the URL above; with switcheroo, hr.mock.pxy saw it and hr.mock.pxr
+did not; updating the row started no second run; `POST /process/external` closed the form
+(`processed`) and the run completed (created → user form → End). The test row was deleted;
+the finished run and form stay in `SITE_PROCESS_INSTANCE` / `SITE_PROCESS_FORM`.
+
+Limits to know:
+
+- The form records whoever calls `/process/external` as `responder`, which is Global HR
+  Update's service user; the HR Generalist is in `resolved_by`.
+- An entity with no HR Generalist still gets a form nobody sees (processes.md trap 40);
+  Global HR Update plans to warn the staff member on submit.
+- An answered form can stay in other HR Generalists' inboxes until they reload (trap 26);
+  the review page refuses a second answer to a `Resolved` row.
+
+### 14.3 Backups and open points
+
+- Before: every definition row, in
+  [backups/definitions/admin-tenant-definitions-2026-11-25.json](../backups/definitions/admin-tenant-definitions-2026-11-25.json)
+  (713 rows). After: the 20 new rows (object, 15 fields, process, 3 elements) in
+  [team-assignment-request-2026-11-25.json](../backups/definitions/team-assignment-request-2026-11-25.json),
+  for an import elsewhere.
+- Open: the production NetSuite integration role
+  Global HR Update uses must be allowed to create and edit Team Assignment and Team
+  Responsibility records (today it edits employee records only; not checked); questions
+  for Wei and Ed about scope and begin date of an added responsibility, removing by end
+  date or delete, and whether staff may change principal or ask for a new assignment.
+
+### 14.4 End-to-end test (2026-11-25)
+
+Run in the owner's Chrome against this stack and Global HR Update's branch
+`guy/team-assignments` (not committed) on http://localhost:23803, which talks to NetSuite
+Sandbox 3. The owner approved one write on Sandbox 3 and its revert. Staff: employee 15414 in
+PXY (2715). HR Generalist: hr.mock.pxy, through switcheroo in AppBuilder and the dev sign-in
+of Global HR Update.
+
+| Step | Result |
+|---|---|
+| Staff opens My Team | 2 assignments, principal first with its badge |
+| Propose a Change: title "Claude Test Title" and Technology / Team-Detail on assignment 28305; and a Help request | Two rows (Submitted, `entity_id` 2715, `current` / `proposed` JSON), two runs, two inbox forms with the http URL and `?task=`; "Change requested" tag; My Requests lists both |
+| hr.mock.pxy opens the inbox | Both items; Global HR Update's review page loads in the inbox iframe with before and after |
+| Help: Mark as Pending, then Resolve | Pending keeps the task; Resolve sets the row Resolved and closes the form; the run completes |
+| Proposed change: Resolve (HR Update signed in with the HRG's **username**) | **Failed cleanly**: NetSuite refused `hr.mock.pxy` in `custrecord_ccc_team_assign_update_in_app` (an email field). Nothing written; row stayed Submitted and the task open. Fixed on the branch the same day: the gate keeps the matched AppBuilder user's email and writes that |
+| Resolve again (after the fix) | 28305 title set; Team Responsibility 2403 created and linked; `_in_app` fields = the HRG's email; row Resolved, `resolved_by` an email; inbox empty. The HR Teams chart showed the new title at once |
+| Revert as a new staff request (title cleared, 2403 removed), HRG resolves | 28305 title empty again; 2403 end-dated 2026-11-25, not deleted. 3 rows Resolved, 0 pending forms, 4 runs completed |
+
+Seen along the way:
+
+- Global HR Update keeps sessions in memory (MemoryStore), so each reload of its server (its
+  `node --watch` restarts on every back-end edit) signs everyone out and loses the task id the
+  review page keeps; the HR Generalist then gets a plain "Forbidden" until they sign in again
+  and reopen the task from the inbox.
+- A responsibility ended today first still showed as current to the staff member. Cause
+  (found by Global HR Update's session): its query compared with NetSuite's `SYSDATE`, which
+  runs in America/New_York, while Resolve writes the UTC date. Fixed on the branch to compare
+  with the same UTC date; after a server restart the staff page no longer listed 2403
+  (checked 2026-11-25). The restart was needed because `node --watch` missed the edit.
+- **"Forbidden" in the inbox iframe, locally.** In development Global HR Update skips Okta
+  and takes its identity from the last `?email=` set in that browser (`back-end/index.js`),
+  not from the AppBuilder user who opens the inbox. After sending a request as yourself, the
+  same browser is still signed in to Global HR Update as that staff member, so its
+  `/admin/*` gate finds no HR Generalist and answers 403 "Forbidden". Seen 2026-11-26 for a
+  request in entity 1, whose only HR Generalist is `admin`. The owner's way, as with
+  `/approve`: open `http://localhost:23803/listOptions?email=admin@email.com` (any HR
+  Generalist of the entity; the gate takes a username or an email), then open the task's
+  URL from `SITE_PROCESS_FORM.data` (`/team-request/<uuid>?task=<form uuid>`) in the same
+  browser, which keeps the task id; or reopen the task from the inbox. Checked 2026-11-26:
+  the page then loads the request with Pending and Resolve. A server restart also clears the
+  identity (MemoryStore). In production each person signs in through Okta, so this does
+  not apply there (inference).
+- The HR Teams chart counts only an empty end date as current; Global HR Update also keeps
+  rows whose end date is still to come.
+- The test rows stay in the local `team-change-request` table as a record.
+

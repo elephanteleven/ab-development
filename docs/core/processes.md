@@ -282,6 +282,23 @@ writes (e.g. user_manager), stored procedures.
 - **Approval / External:** `userform.create` saves a pending SITE_PROCESS_FORM row and, unless
   it has a `scopeQuery`, broadcasts **`ab.inbox.create`** to rooms `<tenant>-<user>` and
   `<tenant>-<roleUUID>`.
+- **What an answer carries back.** An Approval stores only the clicked button's event as
+  `userFormResponse` (`ABProcessTaskUserApproval`); values typed into its form.io fields do
+  not reach later steps. An External stores the caller's `data` as a JSON string
+  (`POST /process/external {task:{id}, data}`), which no gateway can take apart. So when a
+  reviewer must type something (notes, corrected values), let the external site write it
+  to a row itself (read 2026-11-25).
+- **External URL and recipients** (`ABProcessTaskUserExternal`, read and run 2026-11-25).
+  The `url` is EJS with `{` `}` delimiters over the completed elements' states, keyed by
+  element **name** with spaces turned into `_`: a trigger named "Request Added" gives
+  `{%= Request_Added.data.uuid %}`. `userform-create` then appends `?task=<form uuid>`, or
+  `&task=` when the URL already has a `?`. External reads recipients only from roles and
+  accounts (`useRole`, `useAccount`) or the lane, not from user fields of earlier steps. Its
+  `filterConditions` go to the form as `scopeQuery`: `inbox-find` runs each rule's query as
+  the inbox user and shows the form only if one returned value of the rule's field equals
+  the trigger row's column of the same name (`context.input[columnName]`). So the trigger
+  object needs a column named like the query field, for example `entity_id`. Such a form
+  gets no live `ab.inbox.create`; it appears on the next inbox load.
 - **Browser:** loads `GET /config/inbox` (inbox.find + inbox.meta), joins rooms with
   `POST /process/inbox/register` (socket only), listens for `ab.inbox.create`,
   `ab.inbox.update`, `ab.task.userform`
@@ -350,8 +367,11 @@ the rework of "Updated Assignments" (NetSuite HR Update) on 2026-10-03.
 - **A new process, in this order** (trap 38): `const p = AB.processNew({name, label,
   xmlDefinition: ""}); await p.save();`, so the elements get a `processID`; then, per
   element, `new Cls({...values, label}, p, AB)` and `await e.save()`, each one before another
-  element refers to its id; then the XML, `p._connections`, `await p.save()` and
-  `await app.processInsert(p)`. Take an element class from an existing element
+  element refers to its id; then `p.elementAdd(e)` for each element, the XML,
+  `p._connections`, `await p.save()` and `await app.processInsert(p)`. Without
+  `elementAdd()` the process row keeps `elementIDs: []` although every element row has the
+  right `processID` (seen 2026-11-25, known issues PE25). Check `p.elements().length` after
+  the save. Take an element class from an existing element
   (`p.elements().find((e) => e.key == "InsertRecord").constructor`) or from
   `AB.processElementNewForModelDefinition()` (§3.8 shows it for a timer).
 - **The XML must carry `<bpmn2:incoming>` / `<bpmn2:outgoing>` children on every element**

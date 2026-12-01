@@ -518,6 +518,20 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   text, `SMTP_PASSWORD` included (four such blocks on 2026-10-30). Inferred: the same goes
   for any service and any deployment with such a value. The local fix (C1) was dropped; a
   fix needs an ab-utils release. [AGENTS.md §7.1](../AGENTS.md#71-startup-log-triage)
+- [ ] **S40** platform_service (V, T, 2026-11-25): **SQL injection through an unknown
+  `where` rule** on `GET /app_builder/model/<object id>`. A rule the compiler does not know,
+  such as `"="`, gets no operator in `queryConditionsParseCondition()`, so the condition stays
+  unparsed, and `queryConditionsJoinConditions()` writes it as `( ${key} ${rule} ${value} )`
+  with nothing quoted (`AppBuilder/platform/ABModel.js:1697-1699`). Tested as admin on the
+  local `employee` object (2 rows): `{key:"netsuite_id", rule:"=", value:"0 OR 1=1"}` returned
+  both rows (`equals` with the same value returned 0); a text value fails with
+  `ER_BAD_FIELD_ERROR` or `ER_PARSE_ERROR`, since it is read as SQL (`email = admin@email.com`).
+  Any logged-in caller can send such a rule; `key` and `rule` are just as raw. Not probed
+  further (no UNION or other-table reads tried). Global HR Update's `getEmployeeData` and
+  `getPermissions` send `rule: "="` (reported by its session on 2026-11-25, not read here):
+  `getPermissions` quotes the email itself; `getEmployeeData` is reached from
+  `GET /admin/approval-data/:id` with the id taken from the URL, so anyone past its HR
+  Generalist gate can inject. That fix belongs to Global HR Update, as its own issue. [server-platform.md §9](core/server-platform.md#9-traps) trap 12
 ---
 
 ## 4. P1: broken features
@@ -721,6 +735,12 @@ they fixed are back, and each entry says how it shows (AGENTS.md §7.1).
   and 30 requests right after it answered in 3 to 13 ms each. A page opened during such a
   stall waits that long for every API call.
 
+- [ ] **R29** appbuilder (T, 2026-11-25): `PUT /app_builder/model/<object id>/undefined`
+  answers 400 and leaves an unhandled rejection in the appbuilder log,
+  `Error: csvPack: data.data is required`, logged as `unhandledRejection`. A client that sends
+  an update with a missing row id gets a 400 but no clear message, and the service logs an
+  error with an empty context.
+
 ---
 
 ## 6. P2: process engine
@@ -839,6 +859,13 @@ All in [processes.md §7](core/processes.md#7-traps).
   principal changes saved together (four saves), the other three triggers reached
   process_manager only from the queue, 64 to 84 s after their saves, so the second change's
   Form came 107 s after its save (W47). No run was started twice.
+
+- [ ] **PE25** (V, T, 2026-11-25) **Saving a new process element does not add it to its
+  process.** `new Cls(values, process, AB)` and `await element.save()` write the element's
+  definition row with its `processID`, but the process keeps `elementIDs: []` until
+  `process.elementAdd(element)` and `await process.save()` (seen building "Team Assignment
+  Request" from the console). Inferred from `ABProcessCore` reading only `elementIDs`: such
+  a process has no elements at run time; not run that way. [processes.md §6.1](core/processes.md#61-building-or-changing-a-process-from-the-browser-console)
 
 ---
 

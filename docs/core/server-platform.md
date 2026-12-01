@@ -407,7 +407,10 @@ Query layer:
 11. SQL is built by string concatenation (trap above): `quoteMe` does not escape `\`;
     `last_days`/`next_days`, `contain_current_user`, `have_relation`, sort `dir` and M:N
     `in` values are inserted unescaped (inferred injection surface).
-12. Unknown rules are dropped at the top level but emitted raw inside groups;
+12. Unknown rules are dropped at the top level but emitted raw inside groups, as
+    `( key rule value )` with nothing quoted. A request `where` is a group, so this is SQL
+    injection from any logged-in caller: `rule: "="`, `value: "0 OR 1=1"` returned every row
+    (tested 2026-11-25, known issues S40);
     `not_equals` (produced by two converters) is not a compiler rule.
 13. `DATE("<identifier>")` makes date `equals`/`in` never match unless `ANSI_QUOTES` is on
     (only programmatic conditions hit it) (inferred).
