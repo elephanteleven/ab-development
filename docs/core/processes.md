@@ -554,9 +554,9 @@ Seen at runtime in NetSuite HR Update's cross-entity principal change
     branches stops with `no valid path found` and the run stays `created` (trap 8); give one
     branch an `is_empty` rule too (§7.2).
 
-### 7.1 Proof for trap 36 (PE21), 2026-10-04
+### 7.1 Seeing trap 36 (PE21)
 
-Two test processes that differ **only** in the names of the saved values, both built from
+Two test processes that differ **only** in the names of the saved values show it, both built from
 the console (§6.1) and both started by one new row of a test object. Each reads one item,
 "Gear" (its `Done` checked, its `Name` filled), and tests it in two gateways:
 
@@ -568,8 +568,8 @@ the console (§6.1) and both started by one new row of a test object. Each reads
 | Gateway "Is Gear Done?" (Yes: `Done` checked, No: unchecked) | **No** | Yes |
 | Gateway "Does Gear Have a Name?" (Yes: `Name` is not empty, No: is empty) | **No** | Yes |
 
-Run A saved both values, yet its gateways could not see them: a boolean read as unchecked
-and a text as empty. Run B, with the same data, chose Yes twice. The conditions are what
+Run A saves both values, yet its gateways cannot see them: a boolean reads as unchecked
+and a text as empty. Run B, with the same data, chooses Yes twice. The conditions are what
 the designer builds: its gateway editor lists the fields the earlier tasks offer (the
 plucked field, by id), so a process made entirely in ABDesigner fails like A (inferred from
 `ABDesigner/src/rootPages/Designer/properties/process/ABProcessGatewayExclusive.js:68-73`).
@@ -577,27 +577,27 @@ The two processes are kept in the local tenant's test app (Claude Sandbox, "Sand
 Test A" and "B"), so the check can be repeated: add any row to its Sandbox Task object and
 read the two newest runs' logs.
 
-### 7.2 Expiry checks in an approval, tested in the sandbox (2026-10-04)
+### 7.2 Expiry checks in an approval
 
-Built from the console (§6.1) in the local test app before the same design went into
-"Principal Change Approval"
-([netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days)):
-an object with a date field `expires_on`, and a process trigger → Approval → "Has the
-Request Expired?" (`less_current` / `greater_or_equal_current` on the trigger's date) → "Is
-Approved?" → a status update. The Approval's form shows a red line and a Close button when
-the date has passed, Approve and Reject before (Form.io `customConditional`, §5). Run on
-2026-10-04 between 05:50 and 06:05 in Thailand, when the UTC date was still 2026-10-03:
+The design that "Principal Change Approval" uses
+([netsuite-hr-update.md §12.9](../netsuite-hr-update.md#129-expiry-after-7-days)), also
+built from the console (§6.1) in the local test app: an object with a date field
+`expires_on`, and a process trigger → Approval → "Has the Request Expired?"
+(`less_current` / `greater_or_equal_current` on the trigger's date) → "Is Approved?" → a
+status update. The Approval's form shows a red line and a Close button when the date has
+passed, Approve and Reject before (Form.io `customConditional`, §5). "Today" is the UTC
+day on both sides:
 
-| `expires_on` | The window showed | Answer | Path |
+| `expires_on` | The window shows | Answer | Path |
 |---|---|---|---|
-| 2026-10-02 | Red line, only Close | Close, in the inbox | Expired: Yes |
-| 2026-10-10 | Approve, Reject | Approve (API) | No, then "Is Approved?" Yes |
-| 2026-10-03 (the UTC day; already 2026-10-04 in Thailand) | Approve, Reject | Approve (API) | No, then Yes: the window (browser) and the gateway (server) agree on the UTC day |
-| 2026-10-01 | (not opened) | Approve (API) | Yes: the server's check holds whatever the window showed |
-| 2026-10-01, row deleted before the answer | | Close (API) | Yes; the update step found no row, logged `no data provided to ABQLRowUpdate`, and the run completed (trap 41) |
-| empty | | Approve (API) | `no valid path found`, run left `created` (trap 42) |
-| 2026-10-09, date shown as `{{ }}` text, its field hidden | "Expires on 2026-10-09 (UTC)", Approve, Reject | Reject (API) | No, then "Is Approved?" No (`not_equal approve`) |
-| 2026-09-30, same form | The date line, red line, only Close | Close (API) | Yes |
+| Before today | Red line, only Close | Close, in the inbox | Expired: Yes |
+| After today | Approve, Reject | Approve (API) | No, then "Is Approved?" Yes |
+| Today's UTC day, while the local day is already tomorrow | Approve, Reject | Approve (API) | No, then Yes: the window (browser) and the gateway (server) agree on the UTC day |
+| Before today, window never opened | | Approve (API) | Yes: the server's check holds whatever the window showed |
+| Before today, row deleted before the answer | | Close (API) | Yes; the update step finds no row, logs `no data provided to ABQLRowUpdate`, and the run completes (trap 41) |
+| Empty | | Approve (API) | `no valid path found`, run left `created` (trap 42) |
+| After today, shown as `{{ }}` text with its field hidden | "Expires on <date> (UTC)", Approve, Reject | Reject (API) | No, then "Is Approved?" No (`not_equal approve`) |
+| Before today, same form | The date line, red line, only Close | Close (API) | Yes |
 
 Dates: a date written as `"YYYY-MM-DD"` is stored as given. The browser model returns it as
 local midnight (`2026-10-01T17:00:00.000Z` for 2026-10-02 at UTC+7); the trigger data and

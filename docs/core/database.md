@@ -171,7 +171,7 @@ Two different things are called "migration":
 
 ## 6. Creating a tenant
 
-`tenant_manager.tenant-add` (details in [services.md §7](services.md#7-tenant_manager-esm-typemodule-since-2026-09-29)):
+`tenant_manager.tenant-add` (details in [services.md §7](services.md#7-tenant_manager-esm-source-no-type-marker)):
 inserts `site_tenant`, fills `developer/tenant_manager/utils/new_tenant.sql`
 (`CREATE DATABASE appbuilder-<uuid>`, the core SITE_* tables without the relay tables,
 admin user, four roles, All Access scope, 218 definitions), writes it to `new-<key>.sql`

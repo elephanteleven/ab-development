@@ -21,7 +21,7 @@ stored as JSON "definition" rows, and a fleet of Node microservices interprets t
 runtime to create real MySQL tables, run CRUD, execute BPMN processes, render reports,
 and push live updates to browsers.
 
-**The three apps you see, and what they are for** (repo owner, 2026-10-02). In the portal
+**The three apps you see, and what they are for** (repo owner). In the portal
 everything is an "app", but they are different kinds of thing:
 
 - **Site Administration**: a built-in definition app for managing users, roles and
@@ -63,60 +63,59 @@ exact action.
   the owner asks for that exact action.
 - **Never change existing definitions in the tenant** (Site Administration, NetSuite HR
   Update, and everything they contain). To experiment with definitions, create a separate app
-  of your own and work only inside it (owner, 2026-10-02). Using the existing apps as a user
+  of your own and work only inside it (owner). Using the existing apps as a user
   (reading, clicking through) is fine. One catch: loading **any** portal page as a builder
   or admin re-saves two NetSuite HR Update definitions (the "Teams" page and its widget),
   because the HR Teams plugin does it when it loads (W24 in
   [docs/known-issues.md](docs/known-issues.md)). Use a non-builder test user when you only
-  need to look. One exception was granted for one task (owner, 2026-10-03): new NetSuite
-  HR Update definitions for the cross-entity principal change (the object
-  `cache-principal-change`, and the process the owner had renamed "Principal Change
-  Approval" on 2026-10-04) and the rework of "Updated Assignments", all done
-  ([docs/netsuite-hr-update.md §12](docs/netsuite-hr-update.md#12-the-cross-entity-principal-change)).
-  On 2026-10-04 the owner approved one more change to those two definitions: the 7-day
-  expiry of a request (the field `expires_on`, three new process elements and the
-  approval form, §12.9 there). On 2026-10-30 the owner had "Updated Assignments" put back
-  to its 2026-10-03 version (41 elements, with the reason Form) for the GitHub #537 tests
-  with HR Teams `master`; how, and how to switch back, is in
-  [docs/netsuite-hr-update.md §2.4](docs/netsuite-hr-update.md#24-switching-versions-in-this-tenant).
-  On 2026-11-25 the owner approved new NetSuite HR Update definitions for GitHub
-  global-hr-update#530: the object `team-change-request` and the process "Team Assignment
-  Request", built that day ([docs/netsuite-hr-update.md §14](docs/netsuite-hr-update.md#14-team-assignment-requests-from-global-hr-update)).
-  The Global HR Update side of that issue belongs to that repo's own session.
+  need to look. Exceptions the owner granted, each for its own task:
+  - the cross-entity principal change: the object `cache-principal-change`, the process
+    "Principal Change Approval" (with its 7-day expiry: the field `expires_on`, three
+    process elements and the approval form), and the rework of "Updated Assignments"
+    ([docs/netsuite-hr-update.md §12](docs/netsuite-hr-update.md#12-the-cross-entity-principal-change));
+  - switching "Updated Assignments" between its 41-element version (with the reason Form,
+    the one this tenant runs, for the GitHub #537 tests with HR Teams `master`) and its
+    17-element version; how is in
+    [docs/netsuite-hr-update.md §2.4](docs/netsuite-hr-update.md#24-switching-versions-in-this-tenant);
+  - the object `team-change-request` and the process "Team Assignment Request" for GitHub
+    global-hr-update#530
+    ([docs/netsuite-hr-update.md §14](docs/netsuite-hr-update.md#14-team-assignment-requests-from-global-hr-update)).
+    The Global HR Update side of that issue belongs to that repo's own session.
+
   These exceptions do not extend to other definitions.
-- **NetSuite data: only what the HR Teams chart can write** (owner, 2026-10-03). You may
+- **NetSuite data: only what the HR Teams chart can write** (owner). You may
   create or edit Team, Team Assignment and Team Responsibility records, and anything else
   a feature of the HR Teams org chart writes (for example its "Change Supervisor" dialog,
   which sets the supervisor on the employee record). Never create or change other NetSuite
   records outside those chart features. Data in local (AppBuilder) objects may be changed
   freely, except that the NetSuite HR Update `history` records must not be touched until
-  the owner says so. The owner allowed it for the GitHub #537 tests, which wrote one row
-  per run of "Updated Assignments" (16 on 2026-10-30, 4 on 2026-10-31). These rules are
+  the owner says so. The owner allows it for the GitHub #537 tests, which write one row
+  per run of "Updated Assignments". These rules are
   about data; the
   definitions rule above still holds.
-- **Platform-level problems: list them, do not fix them** (owner, 2026-10-03). The current
+- **Platform-level problems: list them, do not fix them** (owner). The current
   focus is the NetSuite HR Update app, its processes (the flows built in ABDesigner's
   Process Manager, not the process_manager service code) and the HR Teams plugin. When
   work there turns up a problem in the platform itself (class_core, platform_service,
   platform_web, the services), add it to [docs/known-issues.md](docs/known-issues.md) and
   move on, unless the owner asks for that fix.
 - **Never read `../global-hr-update/back-end/config`** (the sibling Global HR Update project's
-  secrets; owner, 2026-10-02). The rest of `../global-hr-update` may be read.
+  secrets; owner). The rest of `../global-hr-update` may be read.
 - **Never read `.env`** (it holds real secrets), and never print secret values from it or
-  from a container's environment (owner, 2026-10-02). Use `example.env` and the code for
+  from a container's environment (owner). Use `example.env` and the code for
   variable names.
 - **"Take a look" means diagnose, not change.** Find and prove the cause first, with read-only
   checks or throwaway containers, then offer the change and wait for a yes before editing
   compose, scripts, config, or submodules. "Fix it" means fix it.
-- **Keep the repos under `developer/` clean and current** (owner, 2026-10-30). Run each on
+- **Keep the repos under `developer/` clean and current** (owner). Run each on
   its latest upstream commit, with no uncommitted edits, so it is always clear which version
   runs; a change goes on a branch and to a PR, not into the working tree of a checkout that
-  stays. Fixes that only lived in working trees were dropped that day (known issues §1).
+  stays. Fixes kept only as patches are listed in known issues §1.
 - **Write down what you learn.** Every verified finding goes into this file (or the matching
   `docs/*.md`) before the task counts as done. When a claim here turns out wrong, correct it in
   place instead of adding a second, conflicting note. Record only verified facts, and label
   inference as inference.
-- **Commits and PRs: short, with no AI attribution** (owner, 2026-10-30). One short subject
+- **Commits and PRs: short, with no AI attribution** (owner). One short subject
   line, such as "Fix spinning principal changes", and a PR title that matches it. No
   `Co-Authored-By` trailer naming an AI and no "Generated with ..." line in a PR
   description: the owner's org keeps a separate org for pure-AI work. Committing and
@@ -138,11 +137,11 @@ exact action.
 Two scripts perform **parallel, destructive git operations across every submodule**.
 `build.sh` is entirely unguarded and will discard uncommitted work; `dev-update.sh` stashes
 and restores tracked changes, but still resets the UI build output and `git restore`s
-every submodule. Check `git status` across submodules before running either. `build.sh` ran
-in full on 2026-10-05 (below). `dev-update.sh` was checked that day with a dry run only:
-stand-ins for `git`, `npm` and `rm` that log instead of acting (read-only `git` calls went
-through) walked the root repo and all 17 submodules exactly as the table below says. A real
-run pulls new commits into every repo, so it was not done.
+every submodule. Check `git status` across submodules before running either. `build.sh` has
+been run in full (below). `dev-update.sh` has been checked with a dry run only: stand-ins
+for `git`, `npm` and `rm` that log instead of acting (read-only `git` calls go through) walk
+the root repo and all 17 submodules exactly as the table below says. A real run pulls new
+commits into every repo.
 
 **Commit before running `dev-update.sh`.** It stashes the root repo at line 30, so if
 `dev-update.sh` itself is modified-but-uncommitted, the stash reverts the script *while bash
@@ -155,20 +154,20 @@ is executing it*, and restores it again at line 85.
 
 `dev-update.sh`'s stash is **guarded**: it compares `git stash list` before and after and
 runs `stash apply` + `stash drop` only if that run created an entry (lines 25–35, 84–86). A
-pre-existing `stash@{0}` is left alone. Before the guard, the unconditional apply/drop
-restored and then permanently deleted whatever stash happened to be there, in every repo.
+pre-existing `stash@{0}` is left alone. Without the guard, an unconditional apply/drop would
+restore and then permanently delete whatever stash happened to be there, in every repo.
 
 Two kinds of output are **expected and harmless**: `rm: cannot remove …: Is a directory` from
 `build.sh` lines 14-16 (that `rm` omits `-rf` deliberately, see the comment above it), and
 `No local changes to save` from every clean repo. Nested repos have no stash: `npm ci`
 leaves their files alone, but `git submodule update` stops in a nested repo whose local
 edits clash with a newly recorded commit, prints that error, and leaves the copy as it is.
-Since 2026-10-30 no nested copy has local edits (§2.0).
+No nested copy has local edits (§2.0).
 
 `npm run build` also **publishes to a public registry**. Do not run it to "test the build."
 
-`build.sh` specifics, verified on full `guy-latest` builds on 2026-09-28 (about 24 minutes)
-and 2026-10-05 (about 95 minutes, pushes skipped with the wrapper below):
+`build.sh` specifics, from full `guy-latest` builds (24 to 95 minutes; pushes skipped with
+the wrapper below):
 
 - **Do not start it through `npm run build` while an `allow-scripts` entry is in any npmrc.**
   `npm run` exports it as `npm_config_allow_scripts`, and unlike `dev-update.sh`, `build.sh`
@@ -188,18 +187,18 @@ and 2026-10-05 (about 95 minutes, pushes skipped with the wrapper below):
 - **It discards uncommitted `package-lock.json` edits** in every service (line 54). In `db`,
   which has no `package.json`, that line prints a harmless `pathspec './package-lock.json'` error.
 - **An old `Created` date does not mean a failed build.** Docker's layer cache turns an
-  unchanged service into a byte-identical image that keeps its old creation time: 10 of 13
-  on 2026-09-28, 2 of 13 (log_manager, notification_email) on 2026-10-05. Look for
+  unchanged service into a byte-identical image that keeps its old creation time (2 to 10 of
+  the 13 services in one build). Look for
   `naming to docker.io/digiserve/ab-<svc>:<tag>` in the output instead.
-- **A rebuilt service image spends most of its time in `RUN chown -R node:node /app`.** On
-  2026-10-05, with the images building in parallel, that step took 48 to 76 minutes per
-  rebuilt service (api_sails the longest; BuildKit's `DONE` times in the output), every
-  `chown` in disk-wait (`D` state) with IO pressure around 70 %. Inference: on rootless
+- **A rebuilt service image spends most of its time in `RUN chown -R node:node /app`.**
+  With the images building in parallel, that step takes 48 to 76 minutes per rebuilt
+  service (api_sails the longest; BuildKit's `DONE` times in the output), every `chown` in
+  disk-wait (`D` state) with IO pressure around 70 %. Inference: on rootless
   Docker's overlayfs each file is copied up again, and this machine's disk is slow.
 - **Afterwards the local stack needs a `develop`-built web image.** The script tags
   `digiserve/ab-web:<tag>` with its master build, which answers 502 here (§7). With
   `developer/web` on `develop`, run `docker build -t digiserve/ab-web:guy-latest developer/web`
-  (38 s on 2026-10-05, nginx 1.31.6, no `HEALTHCHECK`).
+  (about 40 s; nginx 1.31.6, no `HEALTHCHECK`).
 - **It leaves `developer/web/assets` at the committed copy.** Rebuild the UI repos you work
   on afterwards (`npm run watch` or a one-off build, §4.1).
 
@@ -221,13 +220,13 @@ and 2026-10-05 (about 95 minutes, pushes skipped with the wrapper below):
 | Path | Reality |
 |---|---|
 | `nginx/default.conf`, `nginx/custom_log.conf` | **Not mounted by anything.** Only `nginx/html` is (→ `/usr/share/nginx/html`). |
-| `developer/web/default.conf` | Bind-mounted to `/etc/nginx/conf.d/default.conf`, but **not live with the image `build.sh` makes**. `build.sh:10` builds the `ab-web` image from `developer/web` **master**, whose `nginx.conf` and `templates/app.conf.template` are baked in and covered by no mount. At container start the template renders to `/etc/nginx/conf.d/app.conf` (`listen 80 default_server`, loads first), and this file is shadowed (nginx logs `conflicting server name "localhost" on 0.0.0.0:80, ignored`). So switching the local checkout does not change what nginx serves. Tested 2026-09-29: mounting an empty file over the template (`/dev/null` → `/etc/nginx/templates/app.conf.template`) makes this file the live config again, on master- and develop-built images alike. It is also a **single-file** bind mount: a `git checkout` that replaces it leaves the running container reading the **old** copy until the container is recreated. `develop` has no `conf.d/` at all. |
+| `developer/web/default.conf` | Bind-mounted to `/etc/nginx/conf.d/default.conf`, but **not live with the image `build.sh` makes**. `build.sh:10` builds the `ab-web` image from `developer/web` **master**, whose `nginx.conf` and `templates/app.conf.template` are baked in and covered by no mount. At container start the template renders to `/etc/nginx/conf.d/app.conf` (`listen 80 default_server`, loads first), and this file is shadowed (nginx logs `conflicting server name "localhost" on 0.0.0.0:80, ignored`). So switching the local checkout does not change what nginx serves. Mounting an empty file over the template (`/dev/null` → `/etc/nginx/templates/app.conf.template`) makes this file the live config again, on master- and develop-built images alike. It is also a **single-file** bind mount: a `git checkout` that replaces it leaves the running container reading the **old** copy until the container is recreated. `develop` has no `conf.d/` at all. |
 | `config/local.js` | **Not mounted into any container.** Byte-identical to `config/example.local.js`; only `dev-update.sh` touches it. Runtime config comes from env vars via ab-utils `utils/defaults.js` (in each service's `node_modules/@digiserve/ab-utils`), and each service reads its **own** `<service>/config/local.js`. |
 | `assets/` (repo root) | Mounted by nothing. Legacy copy. The live tree is `developer/web/assets`. ABDesigner's webpack alias `assets` (`../../../assets` from `developer/plugins/ABDesigner`) points at this folder; no source file imports through it. |
 | `test/setup/test-compose.yml`, `test/setup/ci-test.overide.yml` | Referenced by nothing. The main `docker-compose.yml` already mounts `reset.sh` + supplies the `CYPRESS_*` vars. |
 | `developer/web/assets` | The nginx repo's committed asset snapshot **and** where `npm run watch` in each UI repo writes (their webpack configs output to `../web/assets` or `../../web/assets`). After a build, `git -C developer/web status` lists changed bundles: build output, not edits. Mounted with the repo at `/app`. |
-| `developer/<svc>/AppBuilder/`, `developer/<svc>/AppBuilder/core/` (the 6 AppBuilder services) | Nested submodules (platform_service, class_core), **initialized on the host** with `git submodule update --init --recursive`, and each `AppBuilder` with its own `node_modules` from `npm ci` (as in the images). The container sees them through the service's own bind mount. Each service runs its own copy, at the commit it records: platform_service `544b83a` (class_core `2ecde31`) in appbuilder, definition_manager and process_manager; `d8d8f49` (1.14.22, class_core `a0008f4` = 2.20.1) in custom_reports, file_processor and user_manager (2026-10-30, no local edits). |
-| `developer/ab_platform_web/AppBuilder/core/`, `developer/pwa/src/js/AppBuilder/core/` | Nested class_core, **must be initialized on the host**: webpack reads them directly. ab_platform_web pins `a0008f4` (class_core 2.20.1), pwa an older `d52cad3` (2026-10-30). |
+| `developer/<svc>/AppBuilder/`, `developer/<svc>/AppBuilder/core/` (the 6 AppBuilder services) | Nested submodules (platform_service, class_core), **initialized on the host** with `git submodule update --init --recursive`, and each `AppBuilder` with its own `node_modules` from `npm ci` (as in the images). The container sees them through the service's own bind mount. Each service runs its own copy, at the commit it records: platform_service `544b83a` (class_core `2ecde31`) in appbuilder, definition_manager and process_manager; `d8d8f49` (1.14.22, class_core `a0008f4` = 2.20.1) in custom_reports, file_processor and user_manager (no local edits; checked 2026-10-30). |
+| `developer/ab_platform_web/AppBuilder/core/`, `developer/pwa/src/js/AppBuilder/core/` | Nested class_core, **must be initialized on the host**: webpack reads them directly. ab_platform_web pins `a0008f4` (class_core 2.20.1), pwa an older `d52cad3` (checked 2026-10-30). |
 | `.gitmodulescp` | Used by nothing. A copy of `.gitmodules` with `branch =` lines, the only record of the canonical branches (`.gitmodules` has none). |
 | `web_assets` volume | Declared in `docker-compose.yml`, mounted by nothing. Dead. |
 
@@ -340,7 +339,7 @@ gets `example.env` copied by `dev-update.sh`, whose defaults differ. Read your o
 | App (nginx → api_sails) | `http://localhost:23802` (`WEB_PORT`; `example.env` default 8080) |
 | Stack names | `STACKNAME=ab-development`, `CYPRESS_STACK=ab-development-test` (`example.env` defaults: both `ab_runtime`) |
 | api_sails direct (bypasses nginx) | `http://localhost:1337` |
-| Global HR Update app (the sibling `../global-hr-update`, run separately) | `http://localhost:23803` (owner, 2026-10-29; answered 200) |
+| Global HR Update app (the sibling `../global-hr-update`, run separately) | `http://localhost:23803` (owner) |
 | MariaDB | `localhost:8899` (`DB_PORT`) |
 | Node inspectors | host `9229`–`9241`, in compose declaration order (see §4.1) |
 
@@ -358,7 +357,7 @@ The UI is not built by the stack. Run `npm run watch` (webpack `--watch`, develo
 config) by hand in each UI repo you work on: `developer/ab_platform_web`, `developer/pwa`,
 `developer/plugins/ABDesigner`, `developer/plugins/HRTeams` (owner). Each writes into
 `developer/web/assets`. Install `node_modules` first if missing; a one-off build is
-`npx webpack-cli --config <the watch script's config>` (2 to 15 s each on 2026-10-05).
+`npx webpack-cli --config <the watch script's config>` (2 to 15 s each).
 
 - `web` — `digiserve/ab-web` (nginx), `$WEB_PORT:80`.
 - `db` — `digiserve/ab-db` (MariaDB 10), `$DB_PORT:3306`.
@@ -371,13 +370,11 @@ config) by hand in each UI repo you work on: `developer/ab_platform_web`, `devel
   `notification_email` 9237, `process_manager` 9238, `tenant_manager` 9240,
   `user_manager` 9241.
 
-**`api_sails` is the exception**: compose gives it `command: ["app.js"]` (since
-2026-10-30), which the image entrypoint runs as `node --inspect=0.0.0.0:9229 app.js`, with
+**`api_sails` is the exception**: compose gives it `command: ["app.js"]`, which the image entrypoint runs as `node --inspect=0.0.0.0:9229 app.js`, with
 **no `--watch`**. Editing api_sails source requires `docker compose restart api_sails`.
 Every other Node service hot-restarts. The image's own CMD, `app_waitMysql.js`, crashes with
 upstream api_sails (`TypeError: Cannot read properties of undefined (reading 'site')`):
-upstream has had `datastores` commented out in `config/local.js` since 2025-09 (known
-issues E14).
+upstream has `datastores` commented out in `config/local.js` (known issues E14).
 
 Compose defines **no healthchecks and no restart policies**. `depends_on` gives start order
 only; services race redis/db on boot. api_sails does not need MySQL to lift, and
@@ -390,7 +387,7 @@ Bind-mount pattern, this is the dev loop:
 
 - every **Node** service (the 11 above) mounts only its own repo, `./developer/<service>` →
   `/app`. Its `node_modules` (on the host, from `npm install`) bring ab-utils as the
-  published `@digiserve/ab-utils` package, unchanged (since 2026-10-30);
+  published `@digiserve/ab-utils` package, unchanged;
 - the services with AppBuilder business logic (`appbuilder`, `custom_reports`,
   `definition_manager`, `file_processor`, `process_manager`, `user_manager`) carry
   platform_service and class_core inside that repo as nested submodules (`AppBuilder`,
@@ -436,11 +433,11 @@ before changing it.
 
 | Page | Covers |
 |---|---|
-| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes, the test data left in this stack (dynamic), who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, full test plan, production checklist; the widget code is on HR Teams `guy/enhancements` as `cc217ce`, not on `master`), the team assignment requests from Global HR Update (`team-change-request` and "Team Assignment Request", GitHub global-hr-update#530, §14), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner, 2026-10-04) |
+| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes, the test data left in this stack (dynamic), who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, full test plan, production checklist; the widget code is on HR Teams `guy/enhancements` as `cc217ce`, not on `master`), the team assignment requests from Global HR Update (`team-change-request` and "Team Assignment Request", GitHub global-hr-update#530, §14), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner) |
 | [`known-issues.md`](docs/known-issues.md) | The backlog: every known problem with an ID and a priority, plus fixes not yet committed |
 | [`testing.md`](docs/testing.md), [`orchestration.md`](docs/orchestration.md) | Test harnesses and testing by hand in the browser (switcheroo, REST calls from the console); compose/env/script reference tables for this repo |
 
-**Where knowledge goes** (owner, 2026-10-04): everything about the NetSuite HR Update app
+**Where knowledge goes** (owner): everything about the NetSuite HR Update app
 (its objects, processes, scopes, features built on it, their tests and rollout, and Global
 HR Update where it meets the app) goes in
 [`docs/netsuite-hr-update.md`](docs/netsuite-hr-update.md), and everything about the HR
@@ -454,8 +451,7 @@ Update is the one exception for now, kept at the top of `docs/` because HR Teams
 it. Platform facts learned in a test app (such as the Claude Sandbox) go into the core or
 plugin page of their subject; the test app's own contents (its ids, objects, processes) do
 not go in these docs. Backups of tenant definitions, taken before changing them, go in
-[`backups/definitions/`](backups/definitions/) at the repo root, not in `docs/` (owner,
-2026-10-04).
+[`backups/definitions/`](backups/definitions/) at the repo root, not in `docs/` (owner).
 
 ---
 
@@ -540,7 +536,7 @@ Rules:
   `custom_reports`, `definition_manager`, `file_processor`, `migration_manager`,
   `notification_email`, `process_manager`, `user_manager` (and `platform_service`). No `type`
   field: `api_sails`, `log_manager` (CommonJS source), and `tenant_manager` (ESM source).
-  `tenant_manager` has ESM source but no marker (its local one was dropped on 2026-10-30), so
+  `tenant_manager` has ESM source but no marker (the patch that adds it is known issues C5), so
   Node re-parses it as ESM and logs `MODULE_TYPELESS_PACKAGE_JSON` on every boot. Its
   `test/unit/handler.js` is CommonJS and fails with `MODULE_NOT_FOUND`. Match the service you are in. New code should prefer
   ESM.
@@ -654,8 +650,8 @@ Architectural:
 Environment / configuration:
 
 - **The `relay` service is retired, but upstream api_sails still trusts it** (`master`
-  and `staging`, both `7c6e655` since 2026-10-30; the local removal, known issues C2, was
-  dropped). Its passport strategy (`api/lib/authUserRelay.js`, set up in
+  and `staging`, both `7c6e655`, checked 2026-10-30; the patch that removes it, known
+  issues C2, is not applied). Its passport strategy (`api/lib/authUserRelay.js`, set up in
   `api/hooks/initPassport.js`) accepts `authorization: relay@@@<token>@@@<SiteUser.uuid>` as
   any user. It cannot be switched off from compose (compose passes the misspelled
   `RELAY_ENABLED`; `config/local.js` reads `RELAY_ENABLE`, default `true`), and with
@@ -699,8 +695,7 @@ Local environment:
   reporting `(healthy)`.**
   `ab-web` images built from `developer/web` **master** (what `build.sh:10` builds)
   hardcode the AWS VPC resolver: `resolver 10.16.0.2` in
-  `conf.d/app.conf.template` (upstream `39f85cf2`,
-  2025-09-10; it was Docker's `127.0.0.11` before that). On a compose network the only DNS
+  `conf.d/app.conf.template` (upstream `39f85cf2`). On a compose network the only DNS
   server is Docker's embedded one, `127.0.0.11`. `10.16.0.2` never answers, so
   `upstream webapp { server api_sails:1337 resolve; }` never gets an address. Static files and
   `/` still load, so the page shell appears, but `/config/site` and every other proxied request
@@ -714,9 +709,8 @@ Local environment:
   the problem: its `default.conf` has no `resolver` line and proxies straight to
   `api_sails:1337`, which nginx resolves through Docker's DNS at startup. But the local checkout
   cannot fix a master-built image, because the template is baked in and no mount covers it:
-  with `develop` checked out and the default mounts, `/config/site` still returned 502
-  (2026-09-28, and again in a 2026-09-29 test). What did fix it: a develop-built image
-  (2026-09-28), or an empty file mounted over the template (2026-09-29 test, §2.3).
+  with `develop` checked out and the default mounts, `/config/site` still returns 502.
+  What fixes it: a develop-built image, or an empty file mounted over the template (§2.3).
 - **Until you build the UI, the portal runs the web repo's committed bundles.**
   `developer/web/assets` is both what nginx serves and where the UI builds land, so a fresh
   checkout serves `develop`'s committed `index.html` and bundles, which can be older than the
@@ -739,8 +733,8 @@ Local environment:
 - **ab-utils comes from each service's `node_modules`.** Each service runs the
   `node_modules/@digiserve/ab-utils` its own `npm install` brought (`#1.11.1` everywhere),
   and `node_modules/uuid`, a *symlink* to `@digiserve/ab-utils/shims/uuid`, resolves inside
-  that same install. Those copies are unchanged since 2026-10-30 (known issues C1 was
-  dropped), so ab-utils `env()` prints env values again, `SMTP_PASSWORD` included, in
+  that same install. Those copies are unchanged (the patch, known issues C1, is not
+  applied), so ab-utils `env()` prints env values, `SMTP_PASSWORD` included, in
   notification_email's boot log (§7.1). A change belongs in an ab-utils release that the
   services declare in `package.json`.
 - **On rootless Docker, api_sails cannot write `logs/appbuilder/auth.log`** until you grant it.
@@ -749,13 +743,13 @@ Local environment:
   host uid `<your /etc/subuid start> + 999` (232071 here). The bind-mounted `logs/appbuilder/`
   (775) and `auth.log` (644) are read-only to it, so `api/lib/authLogger.js` fails with
   `EACCES`, logins never reach the file fail2ban reads, and every login files a
-  `notify.developer`. Fixed on 2026-09-29 with an ACL, needed once per checkout (git does not
+  `notify.developer`. The fix is an ACL, needed once per checkout (git does not
   store ACLs):
   `setfacl -m u:232071:rwx logs/appbuilder && setfacl -d -m u:232071:rw logs/appbuilder &&
   setfacl -m u:232071:rw logs/appbuilder/auth.log`. Check it with `getfacl logs/appbuilder`,
   or log in and look for a new `Local auth successful` line. The same ownership stops
   api_sails from storing uploads in `/app/.tmp/uploads`, so AB Designer's Import
-  (`POST /definition/import`) fails with `EACCES` (seen 2026-10-30, not fixed; known issues
+  (`POST /definition/import`) fails with `EACCES` (not fixed; known issues
   E13).
 - **Nothing restarts.** There are no `restart:` policies, so a Docker daemon restart leaves
   every container `Exited (255)` and the stack simply stays down until you `npm start`.
@@ -773,9 +767,9 @@ Local environment:
 
 ### 7.1 Startup log triage
 
-A clean `npm start` is not a quiet one. Verified against full boots on 2026-09-28,
-2026-09-29, 2026-10-05 and 2026-10-30 (the last with every repo under `developer/` clean at
-upstream): only the rows marked **Yes** break anything or leak something.
+A clean `npm start` is not a quiet one. Checked against full boots with every repo under
+`developer/` clean at upstream (last checked 2026-10-30): only the rows marked **Yes** break
+anything or leak something.
 
 | Log line (service) | Cause | Harmful? |
 |---|---|---|
@@ -793,17 +787,17 @@ upstream): only the rows marked **Yes** break anything or leak something.
 | `SyntaxError … is not valid JSON` blocks (notification_email, at boot) | ab-utils `env()` (`utils/defaults.js`) parses each value as JSON and logs the value when that fails | **Yes: env values, `SMTP_PASSWORD` included, in plain text in the log** |
 | `Could not request (relay.healthcheck)` and `Request timed out.` developer errors (api_sails, log_manager, on every healthcheck) | Upstream api_sails still pings the retired `relay` service (`api/hooks/healthcheck.js`, `versionCheck.js`) | No, but `/healthcheck` answers 207 |
 | `Aborted connection … (Got an error reading communication packets)` (db, at boot) | The mysql "ready?" probes call `destroy()` (ab-utils `utils/controller.js`, migration_manager `app.js`), which skips the clean quit | No |
-| `Connection Error: Error: read ECONNRESET` (knex, after a quiet minute) | platform_service `ABFactory.js` keeps a pool `min: 2`, and MariaDB drops idle connections at 60 s (not seen in the first 3 minutes on 2026-10-30) | No, the pool reconnects |
+| `Connection Error: Error: read ECONNRESET` (knex, after a quiet minute) | platform_service `ABFactory.js` keeps a pool `min: 2`, and MariaDB drops idle connections at 60 s (not always within the first 3 minutes) | No, the pool reconnects |
 | `Ignored attempt to bind route (/admin) to unknown action` (api_sails) | A dead route in `config/routes.js` to the removed `SiteController.index` | No |
 | `MODULE_TYPELESS_PACKAGE_JSON` (tenant_manager) | Its `package.json` has no `"type": "module"` (§6) | No |
 
-The last six rows had local fixes (known issues C1 to C5), dropped on 2026-10-30 when the
-owner had every repo under `developer/` put back to its clean upstream state; their patches
-are in `backups/patches/2026-10-05/`.
+The last six rows have patches that are not applied (known issues C1 to C5,
+`backups/patches/2026-10-05/`), because every repo under `developer/` runs clean upstream
+(§2.0).
 
 ### 7.2 Open critical issues
 
-Verified on 2026-10-02 and 2026-10-03 (not fixed). Details and evidence are in the linked docs.
+Not fixed (last checked 2026-10-03). Details and evidence are in the linked docs.
 The full backlog, with an ID and a priority for every problem found so far and the list of
 fixes still waiting to be committed, is [docs/known-issues.md](docs/known-issues.md).
 
@@ -812,12 +806,13 @@ fixes still waiting to be committed, is [docs/known-issues.md](docs/known-issues
   `20261111.sql` ([docs/core/database.md §5](docs/core/database.md#5-migrations)).
 - **Clicking a CSV Exporter widget takes the whole site down:** `csv-export.js` calls
   `sails.getDatastore()` with the ORM hook disabled, api_sails exits, and nothing restarts it
-  until `npm start` ([docs/known-issues.md](docs/known-issues.md) B24, seen 2026-10-02).
+  until `npm start` ([docs/known-issues.md](docs/known-issues.md) B24).
 - **A one-element list from an earlier process task arrives as a bare value**, and an `in`
   rule built from it matches nothing (class_core `ABProcessCore.processData()`,
-  [docs/known-issues.md](docs/known-issues.md) B25). It left cross-entity principal
-  approvals with no approver until the 2026-10-03 rework, which is not on HR Teams `master`
-  yet (committed on `guy/enhancements`; the definitions live only in the local tenant)
+  [docs/known-issues.md](docs/known-issues.md) B25). It leaves the cross-entity principal
+  approvals of the 41-element "Updated Assignments" with no approver; the rework avoids it
+  but is not on HR Teams `master` (it is on `guy/enhancements`; its definitions live only
+  in the local tenant)
   ([docs/netsuite-hr-update.md §12](docs/netsuite-hr-update.md#12-the-cross-entity-principal-change)); any other process that
   filters with `context_in` can still hit it.
 - **Email sending is broken** (async `AB.config()` in notification_email): password-reset
@@ -826,8 +821,8 @@ fixes still waiting to be committed, is [docs/known-issues.md](docs/known-issues
   ([docs/core/api.md §9](docs/core/api.md#9-security-findings)).
 - **Anyone who can reach api_sails can act as any user** through the `relay` header with
   its default token (known issues S38, §7), and notification_email prints env values,
-  `SMTP_PASSWORD` included, in its boot log (S39). Both seen on 2026-10-30 with upstream
-  code.
+  `SMTP_PASSWORD` included, in its boot log (S39). Both happen with upstream code
+  (checked 2026-10-30).
 - **SSO-provisioned users have fixed local passwords** (`CAS` / `Okta`)
   ([docs/core/api.md §9](docs/core/api.md#9-security-findings)).
 - **Logins:** accounts lock permanently after 6 failures; deactivated users can still log in
@@ -854,7 +849,7 @@ anything is unimplemented.
 Read a file off a branch with `git -C <submodule> show <branch>:<path>` rather than checking
 the branch out — checking a submodule branch out desyncs it from the superproject pin.
 
-Merging branches across submodules (learned syncing `master` and `staging`, September 2026):
+Merging branches across submodules:
 
 - Forecast conflicts without touching the work tree:
   `git merge-tree --write-tree <ours> <theirs>` exits 1 and lists each `CONFLICT` when the merge
@@ -874,8 +869,7 @@ Merging branches across submodules (learned syncing `master` and `staging`, Sept
   services with `pr-merge-release.yml`, a version bump, so the branches differ again. Check
   what a push starts first. In api_sails a push to `master` runs only CodeQL, a push to
   `staging` (or `main`) builds and deploys to ECS (`build-deploy-ecs.yml`), and the release
-  runs only when a PR is merged into `master`. On 2026-10-30 api_sails `master` was
-  fast-forwarded to `staging` this way (`2bea82b..7c6e655`), at the owner's request.
+  runs only when a PR is merged into `master`.
 
 ---
 
@@ -884,7 +878,7 @@ Merging branches across submodules (learned syncing `master` and `staging`, Sept
 There are no unit tests at the orchestration level. Proportional validation for a change:
 
 1. `npm run lint` in each submodule you touched (most enforce `--max-warnings=0`).
-   **api_sails' lint already fails at HEAD**: 1401 errors in 118 files on 2026-09-28, mostly
+   **api_sails' lint already fails at HEAD** (1401 errors in 118 files, counted 2026-09-28), mostly
    prettier trailing commas in `tasks/config/*` and `config/models.js`. Its `npm test` is lint
    plus a no-op, so it fails too. Judge a change by per-file error counts against HEAD, and
    report "no new errors", not "passed":
@@ -902,11 +896,10 @@ There are no unit tests at the orchestration level. Proportional validation for 
    **200**. A 502 there while 1337 answers means nginx cannot reach api_sails (§7).
 4. For anything touching the browser tier, confirm your `npm run watch` terminal printed
    `compiled` after your last save before testing in the browser.
-5. **Startup smoke test**, after `npm stop && npm start` (a clean boot passed all of it in about
-   20 s on 2026-09-28, and again on 2026-10-05 after a full image build: healthcheck 200
-   after 18 s):
+5. **Startup smoke test**, after `npm stop && npm start` (a clean boot passes all of it in
+   about 20 s; healthcheck 200 after about 18 s):
    1. `localhost:1337/healthcheck?timeout=5000` answers **200**, or **207** with only `relay`
-      unhealthy: upstream api_sails still pings it (§7; 207 on 2026-10-30).
+      unhealthy: upstream api_sails still pings it (§7).
    2. Each UI repo you build prints `compiled` (`npm run watch`, or a one-off
       `npx webpack-cli --config <its dev config>`). `compiled with N errors` is a failure.
    3. Through nginx, `localhost:$WEB_PORT/config/site` and `/` both return **200**.

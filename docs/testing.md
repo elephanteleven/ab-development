@@ -147,7 +147,7 @@ session, and its switch.
 | Switch user | `POST /auth/switcheroo/<user uuid>`, `DELETE /auth/switcheroo` (§3.1) |
 
 Dates arrive in two shapes for the same day, from NetSuite objects and from local date
-fields alike (seen 2026-10-04 on a local one, [processes.md §7.2](core/processes.md#72-expiry-checks-in-an-approval-tested-in-the-sandbox-2026-10-04)): the browser model gives
+fields alike (seen 2026-10-04 on a local one, [processes.md §7.2](core/processes.md#72-expiry-checks-in-an-approval)): the browser model gives
 local midnight in UTC (`2026-10-02T17:00:00.000Z` for 2026-10-03 at UTC+7), while the
 unpacked REST read above gave `2026-10-03T00:00:00.000Z`. Compare calendar days, not
 strings, and send dates as `"YYYY-MM-DD"` (W23).

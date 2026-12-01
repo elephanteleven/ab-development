@@ -10,7 +10,7 @@ type and its settings are in [widgets.md](widgets.md).
 Verified on 2026-10-02 against platform_web `560b6d80` (branch `master`, 2026-09-01,
 version `1.26.2+c22000`), with its nested `AppBuilder/core` at class_core `2ecde31`
 (v2.20.0). This was a code read: no build, test or browser session was run for this page.
-The checkout is at `8707f2fe` (1.26.5, class_core `a0008f4` = 2.20.1) since 2026-10-30.
+The checkout is at `8707f2fe` (1.26.5, class_core `a0008f4` = 2.20.1; checked 2026-10-30).
 Paths are relative to `developer/ab_platform_web/` unless they start with `developer/`.
 
 ---
@@ -652,10 +652,10 @@ Seen at runtime (2026-10-02, admin tenant, NetSuite HR Update app):
     Unassigned" each kept one or two pending job ids and a pending `reloadPromise` on 2 of
     2 page loads, still pending after the page had finished and the tab was in front.
     These are leaked promises: anything that awaits that `loadData()` or `reloadPromise`
-    waits forever. Seen doing so on 2026-10-05: the HR Teams chart's "Refreshing" never
-    cleared because `waitDCReady()` awaited such a `reloadPromise` (known issue W27,
-    [hrteams-widget.md §5](../plugins/hrteams-widget.md#5-testing-notes)). The "Refreshing"
-    card seen on 2026-10-02 had a different cause, a background tab. Check in the console:
+    waits forever. HR Teams 1.0.21's "Refreshing" never clears when `waitDCReady()` awaits
+    such a `reloadPromise` (1.0.22 has a guard,
+    [hrteams-widget.md §5](../plugins/hrteams-widget.md#5-testing-notes)). A "Refreshing"
+    card in a background tab has a different cause. Check in the console:
     `dc._pendingLoadDataResolves` should be empty when idle. HR Teams works around it for
     its own DCs (`Utils.settleDroppedReplies()`): seen settling 3 to 5 dropped loads on
     almost every load of its chart on 2026-10-05.

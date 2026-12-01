@@ -39,7 +39,7 @@ Every repo under `developer/` runs its clean upstream commit, so C1 to C5 are no
 `backups/patches/2026-10-30/state-before-restore.txt` lists each repo's last state with them.
 The problems they fix show as each entry says (AGENTS.md §7.1).
 
-- [ ] **C1** Not applied. ab-utils: `utils/defaults.js` no longer logged env values
+- [ ] **C1** Not applied. ab-utils: `utils/defaults.js` stops logging env values
   (it printed `SMTP_PASSWORD`, S39), and `utils/controller.js` closed the MySQL probe with
   `end()`. The edits were made by hand in each service's installed copy. Patch:
   `backups/patches/2026-10-05/ab-utils.patch`; re-apply from the repo root with
@@ -65,35 +65,19 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
   under `docs/`.
 - [ ] **C8** Not in git at all: the ACL on `logs/appbuilder` for rootless Docker. It must be
   redone on every new checkout ([AGENTS.md §7](../AGENTS.md#7-traps)).
-- [ ] **C9** (committed by the owner on 2026-10-16 as `cc217ce` "Caching principal
-  assignment" on `guy/enhancements`, identical to
-  [backups/patches/2026-10-05/HRTeams.patch](../backups/patches/2026-10-05/HRTeams.patch),
-  then `18ed42d`, which moves the principal cleanup out of the `try` so the spinner change
-  matches C11. The owner later recommitted that move as `e1757fe` (same content) and merged
-  `master` (`d47738c`, the spinner fix and 1.0.22) into the branch as `2e39ac6`: no
-  conflict, the same tree as an automatic merge, and the only files it brought in were
-  `package.json` and `package-lock.json`. Checked on 2026-10-16: lint as in `cc217ce`, the
-  build compiles, and 4 hard reloads as hr.mock.cni loaded in 11 to 12 s with the
-  `cache-principal-change` DC loaded, no console error, and 5 dropped loads settled each
-  time. Pushed to GitHub on 2026-10-30 at the owner's request (`2e39ac6`; the branch had
-  been deleted there after PR #50, so the push made it again); no PR, not on `master`
-  yet) HRTeams on branch **`guy/enhancements`** (not `master`), 2026-10-03 and
-  2026-10-04: `ABViewOrgChartTeamsComponent.js`, `libs/CustomProcessTasks.js`,
+- [ ] **C9** HRTeams branch **`guy/enhancements`** (`2e39ac6`, on GitHub, no PR, not on
+  `master`): `ABViewOrgChartTeamsComponent.js`, `libs/CustomProcessTasks.js`,
   `components/constants.js` and `components/dcContainer.js`. A principal change that needs
   approval writes a `cache-principal-change` row (reason dialog, one pending request per
-  person) instead of saving `"1"` then `"0"`, through the widget's own data collection;
-  finished rows are deleted when the process's status change reaches an open chart (with a
-  message to the requester and a reload of the chart) or on the next refresh; the
-  reason-Form hiding code is removed. Lint: no new errors against HEAD (the plugin's lint
-  already fails there). Must be released together with C10. On 2026-10-04 also the 7-day
-  expiry: `expires_on` on create, the duplicate check and the cleanup skip and delete
-  expired requests, new messages
-  ([netsuite-hr-update.md §12.9](netsuite-hr-update.md#129-expiry-after-7-days)).
-  On 2026-10-05 the fix for the stuck "Please wait" card (W27): `components/utils.js`
-  (`guardDC()`), `components/data_panel/rcDataPanel.js` and `refresh()` in
-  `ABViewOrgChartTeamsComponent.js`
-  ([hrteams-widget.md §5](plugins/hrteams-widget.md#5-testing-notes)).
-  [netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change)
+  person, 7-day expiry with `expires_on`) instead of saving `"1"` then `"0"`, through the
+  widget's own data collection; finished and expired rows are deleted when the process's
+  status change reaches an open chart (with a message to the requester and a reload of the
+  chart) or on the next refresh; the reason-Form hiding code is removed. It also has
+  `master`'s fix for the stuck "Please wait" card (`guardDC()` in `components/utils.js`,
+  `components/data_panel/rcDataPanel.js`, `refresh()`). Lint: no new errors against
+  `master`; the build compiles. Must be released together with C10
+  ([netsuite-hr-update.md §12](netsuite-hr-update.md#12-the-cross-entity-principal-change),
+  [§12.9](netsuite-hr-update.md#129-expiry-after-7-days)).
 - [ ] **C10** Not in git: definitions and data in the local `admin` tenant, 2026-10-03. New
   object `cache-principal-change` and process "Principal Change Approval" (renamed on
   2026-10-04 from "cache-principal-change approval") in NetSuite
@@ -109,218 +93,8 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
   and the scope rules stay. The 17-element version and every definition of the tenant from
   just before are in `updated-assignments-2026-10-30.json` and
   `admin-tenant-definitions-2026-10-30.json` there. Switch back before testing
-  `guy/enhancements`, whose widget no longer hides the reason Form
+  `guy/enhancements`, whose widget does not hide the reason Form
   ([netsuite-hr-update.md §2.4](netsuite-hr-update.md#24-switching-versions-in-this-tenant)).
-- [x] **C11** (done 2026-10-16: merged as PR #51, `master` `992d96b`; web `master` and
-  `staging` at `0f0e6298`, the same content as `943c3ec1` below; the branch was deleted on
-  GitHub after the merge) HRTeams on branch **`guy/fix-spinner`**, made from `master` on 2026-10-16 at
-  the owner's request so the W27 fix can ship without the principal change, which waits
-  for approval. Committed that day as `b1df20a` and pushed to `origin/guy/fix-spinner`.
-  The owner merged it into HRTeams `master` the same day (PR #51: `f244609`, same content as
-  `b1df20a`; merge `992d96b`; version 1.0.22 in `d47738c`). Its production build is on web
-  `master` as `943c3ec1` "Update the HRTeam plugin" (`HRTeams.js*` and `version_hrteam`,
-  made in a separate worktree so the web checkout stayed on `develop`); the owner pushed it
-  as `0f0e6298` to both `master` and `staging`, and GitHub Actions deployed `staging` to
-  `ldhr-test.hrupdate.org`, which served 1.0.22 with the fix from 11:52 UTC
-  ([hrteams-widget.md §1.1](plugins/hrteams-widget.md#11-the-cache-busting-trap)). Only the spinner part of `cc217ce`: `components/utils.js` and
-  `components/data_panel/rcDataPanel.js` as in `cc217ce`, and the `try/catch/finally` of
-  `refresh()` without the `_removeFinishedPrincipalChanges()` call. Lint: 60 problems in
-  the component against 62 on `master`, the same in the other two files. Tested that day
-  with hard reloads of `/` as hr.mock.cni: `master` hung 4 times in 6 loads; this branch 0
-  times in 6 (three of them took 45 to 80 s while NetSuite was slow and rejecting reads,
-  and the guard retried, gave up, and let the chart go on; see W27). As made, it conflicts
-  with `cc217ce` in `refresh()`: `cc217ce` calls `this._removeFinishedPrincipalChanges()` on
-  the first line of the same `try`. Moving that call on `guy/enhancements` to just above
-  the `_addProgressStatusQueue()` call that adds "Refreshing" makes the spinner change the
-  same in both branches; that move is `18ed42d` (C9). Checked with `git merge-tree` on the
-  committed branches (2026-10-16): merging `b1df20a` and `18ed42d` into `master`, in either
-  order, has no conflict and gives the same tree, with `utils.js` and `rcDataPanel.js` as
-  in `cc217ce`. The cleanup call is not awaited, so its place does not change what it does.
-- [x] **C12** HRTeams branch **`guy/fix-principal-changes`**, made from `master`
-  (`d47738c`, 1.0.22) on 2026-10-30 for GitHub #537 (W47, W48), and deleted after the
-  merge, on GitHub and locally (2026-11-03). Committed that day as
-  `28d7b02` "Fix spinning principal changes", pushed, and opened as PR #52 to `master`
-  (it says "Related to" #537, so the merge did not close the issue). The owner merged it
-  on 2026-11-03 (`abcc4ab`); the release workflow made it 1.0.23 (`5073c51`, tag
-  `v1.0.23`), and its production build went to web `master` as `4cdfc151` "Update HRTeams
-  plugin" and, by a fast-forward, to `staging` the same day
-  ([hrteams-widget.md §1](plugins/hrteams-widget.md#1-how-it-is-built-and-served)).
-  Production (web `main`) does not have it yet.
-  Changes:
-  - `libs/CustomProcessTasks.js`: the constructor no longer throws when the employee or team
-    row is missing from its data collection; a new `load()`, called at the start of `run()`,
-    reads a missing row from the server (`findAll` on the object's primary key).
-  - `ABViewOrgChartTeamsComponent.js`: the edit form calls `load()` before it uses the
-    employee's email; `_addUserFormQueue()` stores the email (passed in, or read null-safe)
-    and the listener matches on it without throwing; a change that needs approval stops
-    waiting for its reason Form after 2 minutes (`TIMEOUT_REASON_FORM`) and says the Form
-    will open when it arrives, which it still does; `_showUserForm()` holds a Form while
-    the portal's Form window is open and shows it when that window closes; the progress
-    card is taken down in a `finally`, so a failed step no longer leaves it up; the card
-    text says "it can take a minute or two" instead of "around 15 seconds".
-
-  Lint: 60 errors in the component and 3 in `CustomProcessTasks.js`, as on `master`. Dev
-  build compiled. Tested on 2026-10-30 against the 41-element process (C10), on Andorra
-  LDHR with real saves: Ed's save with an empty employee collection (made empty for that
-  click) went on and read the row from the server; Keith's and Ed's Forms arrived 36 s and
-  107 s after their saves and showed one after the other, Ed's when Keith's closed. With
-  the writes answered by the test page instead (no Form can come), the spinner stopped
-  after 120 s with the message, and a Form sent later still opened. With the save made to
-  fail by the test page, the spinner and the progress card went away 1.5 s after the
-  failed write. Retested on 2026-10-30 after every repo under `developer/` was put back to
-  its clean upstream state (the commit `28d7b02` built and served, api_sails on `app.js`),
-  same steps and the same results: Ed's save with an empty employee collection went on;
-  Keith's Form came 43.5 s after his save and Ed's 106 s after his (through
-  `processTriggerQueue`, PE24), Ed's shown when Keith's closed; the 2-minute limit fired
-  at 120.2 s with the message and a later Form still opened; a failed save took the
-  spinner and the progress card down within 1.5 s. Four real saves, four runs and four
-  `history` rows; both assignments ended at principal `"0"`, and no definition was
-  written.
-
-  C12 changes only which Form the browser shows, and when. Answering a Form still goes
-  through the portal's window and `userform.update`, which runs the process on. The tests
-  above never answered one (the test page blocked `/process/userform`); on 2026-10-31:
-  - One of Keith's waiting runs (`f7ed0a4b`) was answered as admin, the user that started
-    it, with the request the window sends (`POST /process/userform/<processID>/<taskID>`;
-    a Form is pushed only once). The run went on at once and created "Ask Other Entity HR
-    to Approve" for admin 67 s later. At the owner's request it was then rejected
-    (`PUT /process/inbox/<uuid>`, `response: "reject"`): "Is Approved?" took No, and the
-    run waits at "Notify Fails in App", pending for admin. No NetSuite write.
-  - Two principal changes made together in the chart, with real saves and both Forms
-    answered in the portal's window: Keith's (58906) and Ed's (58905), saved 21 s apart.
-    Keith's Form came 46 s after his save. Ed's came 111 s after his, while Keith's was
-    open, and did not replace it (Keith's `"0"` run and both of Ed's started together at
-    10:34:23 UTC from `processTriggerQueue`, PE24). Keith's answer was posted (200) and
-    Ed's Form showed at once; his answer was posted too (200). Each run then created "Ask
-    Other Entity HR to Approve" with its own reason, 32 s and 43 s after the answer:
-    Keith's for admin, Ed's for admin and hr.mock.cni (Ed has records in 14 other
-    entities). As admin, `GET /process/inbox` and the portal's Inbox listed both, beside
-    "Notify Fails in App" (all three under one "Notify Fails in App" entry, W28). The two
-    `"0"` runs created "Notify of an Edited Assignment" with no recipients, as Andorra has
-    no local `entity` row. Writes: four Team Assignment updates (both back at principal
-    `"0"`), two answers, four runs and four `history` rows; the four definition saves of
-    W24 were blocked, and both definitions were unchanged. process_manager logged no
-    error; appbuilder logged the known `rowlog-create` `EINVALIDINPUTS` for each save
-    (R26) and the trigger resends. Both
-    approvals are still pending; approving one ends and creates Team Assignments in
-    NetSuite
-    ([netsuite-hr-update.md §9.5](netsuite-hr-update.md#95-after-approval-only-in-the-41-element-version)).
-
-  The other 7 runs of 2026-10-30 that asked for a reason still wait at the Form, and the
-  other 8 at "Notify of an Edited Assignment". Keith and Ed have records in several other
-  entities, so B25 did not apply. For a person with records in exactly one other entity
-  that Approval still goes to nobody (B25, seen twice on 2026-10-03; the code is unchanged
-  in process_manager's class_core `2ecde31`, checked 2026-10-31), and C12 does not change
-  that. A Form closed with the window's X is never answered
-  ([processes.md §5](core/processes.md#5-inbox-and-user-forms)).
-- [x] **C13** HRTeams branch **`guy/fix-name-sort`**, made on 2026-11-03 for GitHub #227
-  (W49). Committed on top of `master` `5073c51` (1.0.23) as `7a4cfa4` "Fix sorting of
-  names with diacritics", pushed, and opened as PR #53 to `master` the same day (labels
-  bug and patch; it says "Related to" #227, so the merge did not close the issue). Merged
-  at the owner's request on 2026-11-04 (`ecba849`); the release workflow made it 1.0.24
-  (`16c05c5`, tag `v1.0.24`). It went to web `master` and `staging` with C14, in the
-  1.0.25 build ([hrteams-widget.md §1](plugins/hrteams-widget.md#1-how-it-is-built-and-served)).
-  Production (web `main`) does not have it yet. The branch was deleted on GitHub and
-  locally on 2026-11-04, after the merge.
-  Changes:
-  - `components/utils.js`: names compare with one `Intl.Collator("en", { sensitivity:
-    "base" })`, so a letter with a diacritic mark sorts with its base letter and case does
-    not count, the same for every user. The new `compareNames()` returns only -1, 0 or 1
-    (the card code checks `=== -1` and `=== 0`), and a missing record no longer throws.
-  - `ABViewOrgChartTeamsComponent.js`: `sortByTeamName()` uses it, and the Change
-    Supervisor list breaks a tie on the first name.
-  - `components/data_panel/staffDataPanel.js`: the panel breaks a tie on the name it
-    shows (preferred name, else first name). Base sensitivity makes "Agoston" and "Ágoston"
-    equal, so without it their order would depend on the data.
-
-  Lint: no new errors (2, 8 and 60, as on `master`). Tested on 2026-11-03 as admin in MBE
-  (testing.md §3.3, every write held), on 1.0.22, before the branch moved onto 1.0.23,
-  which does not touch this code: under Unplaced "Ágoston, Lili" is 1st of 15; under
-  Placed "Ágoston, Misi" is 1st and "Végh, Balázs" 58th of 58, and all 17 pairs with the
-  same last name are in first-name order ("Tarjányi, Krisztina" before "Tarjányi,
-  Tamás"); the member cards and the Change Supervisor list sort the same way ("Adriány",
-  "Ágoston Géza", "Ágoston Liliána", "Albu").
-- [x] **C14** HRTeams branch **`guy/fix-pending-edits`**, made on 2026-11-03 for GitHub
-  #320 (W50). Committed on top of `master` `5073c51` (1.0.23) as `a2e8f9e` "Block edits to
-  records with pending saves", pushed, and opened as PR #54 to `master` the same day
-  (labels bug and patch, "Related to" #320). Merged at the owner's request on 2026-11-04
-  (`30b830f`), once C13's release and web runs had ended; the release workflow made it
-  1.0.25 (`083f169`, tag `v1.0.25`). The production build of 1.0.25 (with C13) went to web
-  `master` as `4c30b649` "Update HRTeams plugin" and, by a fast-forward, to `staging` the
-  same day ([hrteams-widget.md §1](plugins/hrteams-widget.md#1-how-it-is-built-and-served)).
-  Production (web `main`) does not have it yet. W52 is still open. The branch was deleted
-  on GitHub and locally on 2026-11-04, after the merge. Changes, all in
-  `ABViewOrgChartTeamsComponent.js`:
-  - `_savingEmployees` counts the saves running for each team member (employee id).
-    `_startEmployeeSave()` and `_endEmployeeSave()` mark each save of the edit form and
-    each drop. While one runs, every card of that person (now with `data-employee-id`)
-    shows the spinner, has no pencil and cannot be dragged, also when the chart draws it
-    again, and `_fnReadyRecord()` leaves such a card alone.
-  - `_canEditEmployee()` refuses, with a message, the edit form and any drop of a person
-    whose save runs ("This team member has changes that are still saving. Please wait until
-    they're done."), and a drop of a person whose edit form is open ("Please save or close
-    the edit form of this team member first."), since that form would later save old
-    values.
-  - One edit form at a time: opening the form of the record already open does nothing, and
-    opening another closes the open one (`_closeContentForm()`, also used by Save and X).
-  - `_settleAll()` replaces `Promise.all()` where one save makes several writes, so the
-    save counts as running until every write has ended.
-  - A card's `dragend` clears `_$eventTarget`, so a drop from the panel no longer puts the
-    spinner on another person's card.
-
-  Lint: 59 errors against 60 on `master` (one unused parameter less). Tested on
-  2026-11-03 as admin in MBE, with the test page holding every model write in the browser
-  and then failing it, so nothing reached NetSuite, no process ran and no `history` row was
-  written (testing.md §3.3); the four W24 definition saves were blocked, and both
-  definitions stayed unchanged. With a save of Kovács, Kálmán held: both of his cards
-  (teams "2126-National Leadership Team" and "Specialized Ministry Strategies") showed the
-  spinner and others stayed editable; a double click, a move of his card and a drop of him
-  from the panel were all refused with the message, and still were after a full
-  `refresh()`; once the write failed, his cards were editable again. One window per form,
-  a refused drop while his form was open, the "Creating New Assignment" confirm (cancel
-  writes nothing and frees the person; continue holds the end and the create), a second
-  drop of a person being created (refused), and a first write failing early (the person
-  stayed blocked until the second write ended, 1.3 s later) all behaved as above. Those
-  tests ran on 1.0.22. Run again the same day on the committed branch (1.0.23, where C12
-  changed the same save code): a held save of Kovács (both of his cards with the spinner
-  and not draggable), a refused double click on each of his cards and a refused move,
-  another person's form opening and closing, and his release after the failed write.
-  Again nothing was written: apart from the inbox register, only GET calls reached
-  api_sails, both definitions stayed unchanged, and there were still 210 process runs and
-  125 `history` rows. The
-  console error seen when a form closes is W51, which happens on `master` too.
-  The ends of successful saves were run the same day on the PR #54 build, with the test
-  page answering each held write as a success (nothing was sent): a form save, a move
-  (the "Change Supervisor" dialog, during which Kovács was already blocked, then the end
-  and the create of the assignment) and a drop from the panel (a new assignment). Each
-  time he stayed blocked until the last write ended and could be edited right after it,
-  and the new card was drawn and its form opened. Not covered: the supervisor write of a
-  move (W52).
-
-  Both branches start at `master` `5073c51` (1.0.23, with C12). `git merge-tree` on
-  2026-11-03: PR #53 and PR #54 merge with each other in either order without a conflict,
-  to the same tree. On 2026-11-04 `master` with both (1.0.25) had no new lint errors: 59,
-  2 and 8 in `ABViewOrgChartTeamsComponent.js`, `components/utils.js` and
-  `components/data_panel/staffDataPanel.js`, against 60, 2 and 8 on 1.0.23. The 1.0.25
-  build went to staging before anyone opened it in a browser. On 2026-11-05 the dev build
-  of `083f169` (the file the local stack served, with the same MD5 as a fresh build) was
-  tested as admin in MBE with the test page (testing.md §3.3), both changes together:
-  - Names: under Unplaced "Ágoston, Lili" was 1st of 15; under Placed "Ágoston, Misi"
-    was 1st and "Végh, Balázs" last of 58, and the 34 names that share a last name were
-    in first-name order. The Change Supervisor list (99 names) started with "Adriány
-    Dalma", "Ágoston Géza", "Ágoston Liliána", "Albu Levente", and the team names under
-    each parent team were in order too. No pair was out of order anywhere.
-  - Saves: with a save of Kovács held, both of his cards showed the spinner and could not
-    be dragged, and a double click, a move and a drop of him from the panel were refused
-    with the message. Another person's cards opened one form at a time, and a move while
-    his form was open got "Please save or close the edit form of this team member first."
-    He could be edited again after a failed write, and after a form save and a move (two
-    writes) answered as successes. W52 was still there, and a failed write showed no
-    message (W53).
-  - Nothing was written: apart from the two register calls, only GET calls reached
-    api_sails, both definitions stayed unchanged, and there were still 210 process runs
-    and 125 `history` rows.
-
 ---
 
 ## 2. Decisions needed from the owner
@@ -362,6 +136,12 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
   ids, go out with the C9 plugin release, and the scope change has to be made by hand in
   Site Administration. Pending "Ask Other Entity HR to Approve" forms should be finished
   first. [netsuite-hr-update.md §12.8](netsuite-hr-update.md#128-before-this-reaches-production)
+- [ ] **D10** When does HR Teams 1.0.25 go to production? Production (web `main`) runs
+  1.0.21; 1.0.22 to 1.0.25 are on staging only. They fix the "Please wait" card that could
+  hang for good, a principal change that spun with no time limit or dropped a second change
+  saved right after it, names with a diacritic mark sorting after "Z", and edits to a
+  person whose save still runs
+  ([hrteams-widget.md §1](plugins/hrteams-widget.md#1-how-it-is-built-and-served)).
 - [ ] **D9** A principal-change request that never finishes stays `pending`, and the widget
   then refuses every new request for that person ("Already waiting for approval"). It
   happens when nobody receives the approval (the other entity has no row in the local
@@ -462,7 +242,7 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
   `/assets/ab_plugins` publishes plugin folders. [api.md §9](core/api.md#9-security-findings)
 - [ ] **S28** tenant_manager (V): `tenant-add` writes `new-<key>.sql`, which holds the admin
   hash and salt, and never deletes it.
-  [services.md §7](core/services.md#7-tenant_manager-esm-typemodule-since-2026-09-29)
+  [services.md §7](core/services.md#7-tenant_manager-esm-source-no-type-marker)
 - [ ] **S29** api_sails (I): `/mobile/definitions` returns the full app export plus system
   objects to any logged-in user of the tenant. [mobile.md §8](core/mobile.md#8-traps)
 - [ ] **S30** platform_pwa (I): the mobile timeline template is `eval`ed with record values
@@ -499,17 +279,17 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
   [netsuite-hr-update.md §12.2](netsuite-hr-update.md#122-the-flow)
 
 - [ ] **S38** api_sails (V): the `relay` passport strategy is live in upstream api_sails
-  (`master` and `staging`, both `7c6e655` since 2026-10-30). It accepts
+  (`master` and `staging`, both `7c6e655`, checked 2026-10-30). It accepts
   `authorization: relay@@@<token>@@@<SiteUser.uuid>` as any user; compose cannot switch it
   off (it passes `RELAY_ENABLED`, the config reads `RELAY_ENABLE`, default `true`), and the
   token defaults to `"There is no spoon."`. api_sails publishes port 1337 on every host
-  interface. The local removal (C2) was dropped. Fix upstream: remove the strategy, or at
+  interface. The patch that removes it (C2) is not applied. Fix upstream: remove the strategy, or at
   least default it to off with no default token.
   [AGENTS.md §7](../AGENTS.md#7-traps)
 - [ ] **S39** ab-utils (V, T): `env()` (`utils/defaults.js`) logs a variable's value when
   it fails to parse it as JSON, so notification_email's boot log prints env values in plain
   text, `SMTP_PASSWORD` included (four such blocks on 2026-10-30). Inferred: the same goes
-  for any service and any deployment with such a value. The local fix (C1) was dropped; a
+  for any service and any deployment with such a value. The patch (C1) is not applied; a
   fix needs an ab-utils release. [AGENTS.md §7.1](../AGENTS.md#71-startup-log-triage)
 - [ ] **S40** platform_service (V, T, 2026-11-25): **SQL injection through an unknown
   `where` rule** on `GET /app_builder/model/<object id>`. A rule the compiler does not know,
@@ -606,8 +386,8 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
   app. [widgets.md §8](core/widgets.md#8-traps)
 - [ ] **B25** class_core + NetSuite HR Update (V, T): **a cross-entity principal change
   never reaches the other entity's HR when the person has records in exactly one other
-  entity** (until 2026-10-03; the new process looks HR users up with a single-value
-  `equals`, C10, so the principal change no longer hits it; the engine cause remains).
+  entity**, in the 41-element "Updated Assignments" (the rework, C10, looks HR users up
+  with a single-value `equals` and does not hit it; the engine cause remains).
   "Get HR Users in other Entities" filters with `context_in` on a list that then
   has one entry; `ABProcessCore.processData()` returns it as a bare value and the `in` rule
   compiles to `1=0`. The approval form is created with no recipients, the run waits
@@ -625,7 +405,7 @@ The problems they fix show as each entry says (AGENTS.md §7.1).
 - [ ] **R3** tenant_manager (V): a new tenant has no `SITE_CONFIG` (and other tables) until
   migration_manager runs; nothing triggers it; no rollback for a half-built tenant; the
   comment regex cuts values containing ` #`.
-  [services.md §7](core/services.md#7-tenant_manager-esm-typemodule-since-2026-09-29),
+  [services.md §7](core/services.md#7-tenant_manager-esm-source-no-type-marker),
   [database.md §6](core/database.md#6-creating-a-tenant)
 - [ ] **R4** platform_service: combine fields never update their triggers (V); DateTime
   values cannot be cleared (V); connect one:many resolves before its DDL ends (I); some
@@ -760,9 +540,6 @@ All in [processes.md §7](core/processes.md#7-traps).
 - [ ] **PE9**  (I) Instance columns are TEXT (about 64 KB) while `_prevState` grows; an
   unknown element key breaks the tenant until restart. Traps 28-29.
 
-- [x] **PE10** Not a bug (owner, 2026-10-02): NetSuite HR Update "New Assignments" has no
-  flow out of Start on purpose, because new assignments no longer need follow-up actions.
-  [netsuite-hr-update.md §3](netsuite-hr-update.md#3-new-assignments-is-switched-off-on-purpose)
 - [ ] **PE11** (T, cause V) NetSuite HR Update "Updated Assignments": 15 runs wait forever
   at the Form "Ask this User to confirm with the reason" (a popup, no inbox row); 19 more
   wait on unanswered inbox notices. The 15 are left by the HR Teams widget on purpose: it
@@ -772,7 +549,8 @@ All in [processes.md §7](core/processes.md#7-traps).
   gone, so no new run waits on it. Runs already waiting stay so.
 - [ ] **PE12** (T) A run that logs a configuration error is saved as `completed`, not
   `error`, so the Monitor's error filter misses it (inferred). Seen on the intentionally
-  switched-off New Assignments process (PE10), so a real misconfiguration would look the same. [processes.md §7](core/processes.md#7-traps)
+  switched-off New Assignments process (no flow out of Start on purpose,
+  [netsuite-hr-update.md §3](netsuite-hr-update.md#3-new-assignments-is-switched-off-on-purpose)), so a real misconfiguration would look the same. [processes.md §7](core/processes.md#7-traps)
 - [ ] **PE13** (V, T) NetSuite HR Update: the Email tasks "Notify Success" and "Notify
   Fails" crash with `Cannot read properties of undefined (reading 'users')` (From is the
   current lane; the process has no lanes), so the run ends as `error` after the data was
@@ -825,7 +603,7 @@ All in [processes.md §7](core/processes.md#7-traps).
   built in the designer. **Proven on 2026-10-04:** two processes that differ
   only in the saved names read the same item; with ordinary names both gateways chose No
   although the run held `Done = 1` and `Name = "Gear"`, with field-id names both chose Yes
-  ([processes.md §7.1](core/processes.md#71-proof-for-trap-36-pe21-2026-10-04)).
+  ([processes.md §7.1](core/processes.md#71-seeing-trap-36-pe21)).
   "Principal Change Approval" uses the field-id names on purpose. A Calculate task's value
   probably cannot be tested either (its fake field has no id; read from code, not tested).
   [processes.md §7](core/processes.md#7-traps) trap 36
@@ -850,7 +628,7 @@ All in [processes.md §7](core/processes.md#7-traps).
   opens for 30 s and sends every trigger straight to the queue. Seen on 2026-10-30: with two
   principal changes saved together (four saves), the other three triggers reached
   process_manager only from the queue, 64 to 84 s after their saves, so the second change's
-  Form came 107 s after its save (W47). No run was started twice.
+  Form came 107 s after its save. No run was started twice.
 
 - [ ] **PE25** (V, T, 2026-11-25) **Saving a new process element does not add it to its
   process.** `new Cls(values, process, AB)` and `await element.save()` write the element's
@@ -903,8 +681,8 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   promise never settles, and anything awaiting it waits forever. Seen 2026-10-02: two
   "Employee" DCs of NetSuite HR Update kept pending jobs on 2 of 2 loads. Seen again on
   2026-10-05: 6 DCs of the HR Teams chart with a pending job, 3 of them with a pending
-  `reloadPromise`; it hangs the chart's "Refreshing" (W27). Seen on 2026-10-16 on HR Teams
-  `master` (without the W27 guard): every load as hr.mock.cni had 4 or 5 such jobs, which
+  `reloadPromise`; it hangs the chart's "Refreshing" in HR Teams 1.0.21, which has no
+  guard (production). Seen on 2026-10-16 on 1.0.21: every load as hr.mock.cni had 4 or 5 such jobs, which
   the server had answered in 1 to 9 s, and 4 loads of 6 hung on them. Seen on 2026-10-30 on
   `master` (1.0.22, with the guard): after each save of a Team Assignment, "Employee
   Assigned" and "Employee Unassigned" still held a `reloadPromise` and a `reloadTimer`
@@ -927,11 +705,6 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   `warningsEval` throw (`View[form] didn't define a dataviewID`) instead of listing a
   warning; the error repeats in the console while the designer redraws.
   [abdesigner.md §13](plugins/abdesigner.md#13-walkthrough-building-an-app-from-scratch-observed)
-- [x] **W22** Withdrawn 2026-10-03: the "Unplaced" panel does **not** list inactive
-  employees; it filters `isinactive` = `"T"` out (`components/data_panel/staffDataPanel.js`,
-  also in the built bundle). Only the app DC "Employee Unassigned" holds them, and the panel
-  does not use that data. The NetSuite refusal seen on 2026-10-02 came from a test that
-  created an assignment for an inactive employee through the model, not through the UI.
 - [ ] **W23** platform_service / platform_web (T): NetSuite date fields. A JS `Date` sent
   through the model is stored as its UTC date, a day early east of UTC (local midnight
   2026-10-03 at UTC+7 was stored as 2026-10-02); a `"YYYY-MM-DD"` string is stored as
@@ -954,30 +727,6 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   [hrteams-widget.md §3](plugins/hrteams-widget.md#3-the-change-to-principal-flow)
   **Fixed in the working tree on 2026-10-03** (C9): the other changes wait in the request
   and are applied with the approval.
-- [x] **W27** HRTeams (T, V; fixed 2026-10-16, HRTeams `master` `992d96b` (PR #51), built
-  as 1.0.22 on web `master` and `staging` `0f0e6298`; one gap left, W41):
-  the "Please wait" card could hang for good with the tab visible; a reload cleared it.
-  Two causes, both proven on 2026-10-05. (1) W16 left DCs with a pending job and a
-  `reloadPromise` that never settles ("Refreshing", owner's reload as admin; the server had
-  answered every read). (2) A read that failed (NetSuite answered 503 to "Team
-  Responsibility") left that DC "initializing" for good (W38) ("Initializing DCs").
-  `waitDCReady()` (`components/utils.js`) waited on both with no timeout. Fixed by
-  `Utils.guardDC()` and a `try/finally` in `refresh()`. Checked again on 2026-10-16: on
-  `master`, which does not have the fix, hard reloads of `/` as hr.mock.cni hung 4 times in
-  6 (once on "Refreshing", three times on "Initializing DCs"), each with DCs holding load
-  jobs that the server had answered in 1 to 9 s (cause 1); every one of the 6 loads had 4
-  or 5 such jobs. With the fix, 30 such reloads and 45 admin loads did not hang that way,
-  nor 6 more on the spinner-only branch (C11). When NetSuite is slow or rejects reads, the
-  guard makes the card wait for its retries (up to about a minute) and then lets the chart
-  go on without the failed DC: on 2026-10-16 "Strategy List" failed three times and the
-  card cleared after about 80 s. On staging (`ldhr-test.hrupdate.org`) after the deploy, 8
-  loads of the Teams page 30 s apart as the owner's builder account all finished in 9 to
-  13 s, and the guard settled 4 or 5 dropped loads on each, so W16 happens there too
-  (2026-10-16; loaded in a frame that blocked the four W24 saves, testing.md §3.3). After
-  the owner switched to a non-builder HR user there, 8 more such loads all finished in 16
-  to 17 s, each with the same 65 teams and 464 assignment cards on the chart, 4 or 5
-  dropped loads settled and no retry. The gap that is left is W41.
-  [hrteams-widget.md §5](plugins/hrteams-widget.md#5-testing-notes)
 - [ ] **W28** platform_web inbox (T): the forms of one process are grouped under one entry
   named after one of them, and the dialog keeps that title while paging, so "Notify Success
   in App" showed up as page 2 of "Notify of an Edited Assignment".
@@ -998,7 +747,7 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
 - [ ] **W33** HRTeams (T, cause unknown): seen once each on 2026-10-03, not reproduced: after
   a move that also changed the supervisor, the old card stayed in the new team and the new
   record was not drawn; later the panel listed everyone as Unplaced. NetSuite was right; a
-  reload fixed it. [hrteams-widget.md §7.8](plugins/hrteams-widget.md#78-seen-at-runtime-2026-10-03)
+  reload fixed it. [hrteams-widget.md §7.8](plugins/hrteams-widget.md#78-what-each-feature-writes)
 - [ ] **W34** HRTeams (V, I): paths that send a JS `Date` straight to the model (the edit
   form's "close and create new", `_updateWithNoPrincipal()`) inherit W23: between 00:00 and
   07:00 Thailand time they would write yesterday's date. The drop paths format dates first.
@@ -1026,7 +775,7 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   (`platformFind().catch()`) it only rejects, so the DC never emits `initializedData` and
   anything waiting for it (`waitForDataCollectionToInitialize()`, `waitReady()`, linked
   DCs) waits forever. Seen 2026-10-05: NetSuite answered one "Team Responsibility" read with
-  a 503 ("Service Unavailable"), and the HR Teams chart stayed on "Initializing DCs" (W27).
+  a 503 ("Service Unavailable"), and the HR Teams chart stayed on "Initializing DCs" (HR Teams 1.0.21; 1.0.22 has a guard).
   Seen again on 2026-10-16 on "NS Entity" at page load (a 503 after 21 s, during a test
   that reloaded every 10 to 20 s), with the same result. And on 2026-10-29, after about ten page loads and
   entity switches in 15 minutes (one of them W37's endless reads): an `appbuilder.model-get`
@@ -1053,7 +802,7 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   (`CONCURRENCY_LIMIT_MAX` in `ABModelApiNetsuite.js`). The owner says NetSuite rejects
   reads that come too often. A small entity such as AEP (2 teams) sends almost none.
 - [ ] **W41** HRTeams (V, T, P2): **a failed "NS Entity" read at page load still hangs the
-  card on "Initializing DCs"**, with the W27 fix in place. The entity DC's first load starts
+  card on "Initializing DCs"**, even with the guard of HR Teams 1.0.22. The entity DC's first load starts
   before `DcContainer.init()` attaches the guard: `init()` starts the team DC first, and the
   team DC's load starts the entity's through `waitForDataCollectionToInitialize()`. That
   load is never tried again, W38 leaves NS Entity "initializing" for good, and Team, Team
@@ -1077,7 +826,7 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   title-only boxes, "Test" with empty sections, the card on "Refreshing", Filter greyed).
   Reproduced locally as hr.mock.cni the same day, each time after a page load that had
   finished cleanly: with 1.0.21 the card stayed up for 46 s, until clicked, and "Test"
-  showed 0 of its 2 cards; with 1.0.22 (the W27 fix) the card left after 0.6 s and the
+  showed 0 of its 2 cards; with 1.0.22 (the guard) the card left after 0.6 s and the
   Filter button came back, but "Test" still showed 0 of 2, with the same error. The box
   that fails is "QX", which has 5 RCs: the team name "QX" draws it in full (5 RCs, 3 cards)
   with no error. Fix: return early in `_addRcToGroup()` when the box has no RC section
@@ -1118,89 +867,6 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   then the National Leadership Team's own arrow brought back only External Support. Adding or
   moving a team calls `addSiblings()`, which ends with `showSiblings()` and so expands teams
   the user had collapsed (GitHub #376, #415; read in code, not run).
-- [x] **W47** HRTeams (V, T, P2): **a principal change that needs approval spins until the
-  reason Form arrives, with no time limit, and a second Form replaces the first** (GitHub
-  #537; fixed 2026-11-03 in HRTeams 1.0.23, `abcc4ab`, C12; on staging since that day,
-  production still runs 1.0.21). Up to 1.0.22 such a change saves the flag
-  `"1"` then `"0"` and stops its card spinner only when the reason Form of the 41-element
-  "Updated Assignments" reaches the browser (`ab.task.userform`, matched by the employee's
-  email in `_userFormQueues`). No timeout, no error message, and the card says "around 15
-  seconds". Tested on 2026-10-30 on the local stack, with that process put back (C10), on
-  the two people in the issue's screenshot (Andorra LDHR: Keith Beyar and Ed Graham V; both
-  hold a principal assignment at World Headquarters, so both need approval):
-  - One change: Form 69 s after Save (the first trigger of the day also waited for
-    appbuilder to connect to process_manager), 41 s later in the day.
-  - Two changes saved within 3 s: both cards spun, as in the issue's screenshot. Keith's
-    Form came after 43 s and Ed's after 65 s; in a later run after 36 s and 107 s, because
-    the triggers of the second change went through `processTriggerQueue` (PE24).
-  - The portal shows process Forms in one window (`portal_work_task_user_form`), so Ed's
-    Form replaced Keith's: Keith's reason could no longer be entered, and its run waits on
-    the Form for good.
-
-  So the widget does stop when the Forms come; on staging, a slower NetSuite or process
-  makes the wait longer, and nothing tells the user how long (staging logs were not
-  checked). The 2026-10-21 comment on the issue (the card goes for a second and comes back)
-  matches a change that needs no approval, which does not wait for a Form (inferred).
-  Before the test, the same steps with every write answered by the test page instead
-  (no Form can come) spun for over 80 s until a stand-in Form was sent. Fixed by C12
-  (PR #52, HRTeams 1.0.23). `guy/enhancements` (`cc217ce`) waits for no
-  Form at all, but needs the 17-element process: the two must reach staging and production
-  together ([netsuite-hr-update.md §2](netsuite-hr-update.md#2-updated-assignments)).
-- [x] **W48** HRTeams (V, T, P2): **a second change saved right after the first can be
-  lost without a message** (fixed 2026-11-03 in HRTeams 1.0.23, `abcc4ab`, C12; not on
-  production yet). After every save of a Team Assignment, the platform reloads
-  the chart's data collections (about 7 at once: Team Assignment, Team, Team
-  Responsibility and five of NS Employee Record), and a reload empties a collection first
-  (`ABDataCollectionCore.reloadData()`: `clearAll()`, then `loadData()`). In that window:
-  - `new CustomProcessTasks()` reads the employee row with `getData()` and throws
-    `TypeError: Cannot read properties of undefined (reading 'email')`. In the edit form this
-    happens after the form has closed, so the change is dropped with no spinner and no
-    message. Seen on 2026-10-30 on `master`: Ed's form was opened before Keith's save came
-    back and saved 2 s after it.
-  - `_addUserFormQueue()` stores `undefined` for the employee, and the `ab.task.userform`
-    listener then throws on `e.dataPanelRecord.email` for every Form that reaches that
-    entry, so those Forms never stop their spinners (read in code; the test timing did not
-    hit it).
-
-  Opening the edit form inside the window is already blocked ("Caution: Fetching Data",
-  seen the same day). Fixed by C12 (PR #52, HRTeams 1.0.23).
-- [x] **W49** HRTeams (V, T, P4): **a name that starts with a letter with a diacritic mark
-  sorts after "Z"** (GitHub #227; fixed 2026-11-04 in HRTeams 1.0.24, `ecba849`, C13; on
-  staging since that day, production still runs 1.0.21). Up to 1.0.23,
-  `sortByEmployeeLastname()` and
-  `sortByEmployeeFirstname()` (`components/utils.js`) compare lowercased names with `>`,
-  which compares UTF-16 code units, so "á" (U+00E1) comes after every plain letter. They
-  sort the Staff Assignment panel (Unplaced and Placed), the member cards of a team and the
-  Change Supervisor list; `sortByTeamName()` sorts the teams under a parent the same way.
-  The panel and the Change Supervisor list sort on the last name only, so people with the
-  same last name keep the order of the data collection. Seen on 2026-11-03 in MBE on the
-  local stack: "Ágoston, Lili" was 15th of 15 under Unplaced, after "Tavsancea", and
-  "Ágoston, Misi" 58th of 58 under Placed, after "Végh, Balázs" (the names in the issue).
-  Fixed by C13 (PR #53, HRTeams 1.0.24).
-- [x] **W50** HRTeams (V, T, P2): **a team member whose save is still running can be
-  edited again, and two edit forms can be open at once** (GitHub #320, a follow-up to
-  #280; fixed 2026-11-04 in HRTeams 1.0.25, `30b830f`, C14; on staging since that day,
-  production still runs 1.0.21). Up to 1.0.24 a save shows a spinner on the saved card,
-  hides its pencil and turns
-  off its dragging (`_fnBusyRecord()`, added for #280 so other cards stay editable), but:
-  - a double click on that card still opens its edit form;
-  - the person's other cards stay editable, and dropping the person from the Staff
-    Assignment panel starts another save, so two quick drops can create two assignments;
-  - a redraw (`refresh()`) draws the cards again without the spinner;
-  - the edit window is not modal and always gets the same Webix id (`ids.contentForm`),
-    so a second double click opens a second window (the issue's screenshot shows two for
-    one card). `$$()` then finds only the newer one, so Save in the older window reads the
-    newer form's values and closes it: the older record would be saved with the other
-    form's values (read in code, not run);
-  - a drop from the Staff Assignment panel puts the spinner on the card that was dragged
-    last, which can be another person's (`_$eventTarget` is set by a card's `dragstart`
-    and never cleared; read in code);
-  - when one write of a save that makes two fails (ending the old assignment, creating the
-    new one), `Promise.all()` gives up at once, and the card is shown ready while the other
-    write still runs (read in code; on 2026-11-03 a first version of the fix did the same,
-    and the create was sent 7 s after the card was ready).
-
-  Fixed by C14 (PR #54, HRTeams 1.0.25), except the supervisor write of a move (W52).
 - [ ] **W51** platform_web (V, T, P4): **closing a form while a connect field still loads
   its options logs an unhandled `TypeError`** in the console: "Cannot read properties of
   null (reading 'getElementsByTagName')", from Webix's `getInputNode()` under
@@ -1209,7 +875,7 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   188-249) takes `$$(ids.formItem)`, awaits `field.getAndPopulateOptions()`, then sets the
   value on that item, which may have been destroyed during the wait. Seen on 2026-11-03 in
   the HR Teams edit form (MBE, card 46): on HR Teams `master` 1.0.23 when the form was
-  closed with its X 0.3 s after it opened, and with C14 when Save closed it 0.8 s after it
+  closed with its X 0.3 s after it opened, and on 1.0.25 when Save closed it 0.8 s after it
   opened. Nothing else goes wrong; the form is already gone
   ([widgets.md §8](core/widgets.md#8-traps) trap 23).
 - [ ] **W52** HRTeams (V, T, P2): **the supervisor change made while moving a card is sent
@@ -1217,21 +883,21 @@ Trap numbers refer to [frontend.md §10](core/frontend.md#10-traps) and
   the same team, first asks "Change Supervisor for …"; after "Assign New Supervisor" and
   "Yes", `_fnContentDrop()` writes the employee's `custentity_ccc_supervisor` with
   `dataPanelDisplayDC.model.update()`, and nothing awaits or catches it. Seen on
-  2026-11-03 with the PR #54 build (C14) and every write held by a test page (testing.md
+  2026-11-03 with HR Teams 1.0.25 and every write held by a test page (testing.md
   §3.3): the end and the create of the assignment were answered as successes while the
-  supervisor write stayed held, and Kovács could already be edited again, so C14 does not
-  count this write; when it then failed, the user got no message and the console showed
+  supervisor write stayed held, and Kovács could already be edited again, so the edit lock of
+  1.0.25 does not count this write; when it then failed, the user got no message and the console showed
   an unhandled rejection. The silent failure is the same on `master` (read in code). A
   second move of the same person in that time can start a second supervisor write
   ([hrteams-widget.md §6.5](plugins/hrteams-widget.md#65-what-happens-on-drag-and-drop)).
-  Still open in 1.0.25, which is on staging since 2026-11-04. Seen again with the 1.0.25
+  Still open in 1.0.25 (on staging). Seen again with the 1.0.25
   build on 2026-11-05: with the end and the create answered, Kovács could be edited while
   the supervisor write was still held, and when it failed there was no message.
 - [ ] **W53** HRTeams (V, T, P2): **a save that fails tells the user nothing.** The save
   of the edit form (`_fnShowContentForm()`) and a drop (`_fnContentDrop()`) catch the
   error and only log it (`console.error`, under "TODO (Guy): The update data error."), and
   platform_web only rejects the request and emits `error.badRequest` or
-  `error.badServer`, which nothing listens to. The lock of C14 ends, so the cards can be
+  `error.badServer`, which nothing listens to. The edit lock of 1.0.25 ends, so the cards can be
   edited again, but no message or window says that the change was not saved: after a
   failed form save the card keeps its old values, and after a failed move the card stays
   where it was dropped until the page loads again. Seen on 2026-11-05 on 1.0.25, with the
@@ -1290,8 +956,6 @@ All in [mobile.md §8](core/mobile.md#8-traps).
 
 - [ ] **E1** (V) `build.sh` is unguarded and destructive, always pushes, breaks under
   `npm run build` with an `allow-scripts` npmrc entry. [AGENTS.md §2.1](../AGENTS.md#21-destructive-scripts)
-- [x] **E2** Withdrawn 2026-10-05.
-  [AGENTS.md §2.1](../AGENTS.md#21-destructive-scripts)
 - [ ] **E3** (V) No restart policies and no healthchecks; `docker compose ps` is not a
   health signal. [AGENTS.md §7](../AGENTS.md#7-traps)
 - [ ] **E4** (V) e2e setup: `reset-user.sql` is missing (becomes a directory),
@@ -1332,7 +996,7 @@ All in [mobile.md §8](core/mobile.md#8-traps).
   ([netsuite-hr-update.md §2.4](netsuite-hr-update.md#24-switching-versions-in-this-tenant)).
 - [ ] **E14** (T) Upstream api_sails cannot start with its image's command under this
   compose. The image runs `app_waitMysql.js`, which reads `config.datastores.site` from
-  `config/local.js`, and upstream has had that line commented out since 2025-09 (`5ce8600`,
+  `config/local.js`, and upstream has that line commented out (`5ce8600`,
   "try to remove the db required to lift"): `TypeError: Cannot read properties of undefined
   (reading 'site')`, exit 1, and then `web` exits too ("host not found in upstream
   api_sails"). Seen on 2026-10-30 after the restore; a process started before then had kept

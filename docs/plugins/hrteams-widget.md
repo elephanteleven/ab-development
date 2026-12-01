@@ -97,12 +97,12 @@ fast-forwarded to `master` `4c30b649` (HR Teams 1.0.25) at 03:50:50 UTC. The run
 
 Production (`https://ldhr.hrupdate.org`) deploys the same way from the web repo's **`main`**
 branch: the workflow runs on a push to `main` or `staging` (`.github/workflows/build-deploy-ecs.yml`
-on `master`). A push to `master` alone deploys nothing. On 2026-10-29 production served the
-`HRTeams.js` of `main` `465882f2` (HR Teams 1.0.21, deployed 2026-09-23 09:05 UTC; same MD5,
-`last-modified` 2026-09-23 09:06:27 GMT, also `no-cache`). It still did on 2026-11-03 and
-2026-11-04 (`hrteamwidget@1.0.21`, the same MD5 as `main`'s file), so the 1.0.22 spinner
-fix (W27), the 1.0.23 fix of principal changes (W47, W48), the 1.0.24 name sort (W49) and
-the 1.0.25 edit lock (W50) are on staging only.
+on `master`). A push to `master` alone deploys nothing.
+
+**Dynamic: versions served (checked 2026-11-04).** Production serves the `HRTeams.js` of
+`main` `465882f2` (HR Teams 1.0.21, `hrteamwidget@1.0.21`, `no-cache`); staging serves
+1.0.25. So the spinner guard (1.0.22), the fix of principal changes (1.0.23), the name sort
+(1.0.24) and the edit lock (1.0.25) are on staging only ([known-issues.md](../known-issues.md) D10).
 
 Symptoms: you edit, webpack says "compiled successfully", `curl` of the asset shows your
 change, and the browser shows the old behaviour.
@@ -301,20 +301,18 @@ approves ([netsuite-hr-update.md §12.10](../netsuite-hr-update.md#1210-how-long
 exist only to hide the reason Form that the 41-element "Updated Assignments" raises for
 every principal save; the 17-element version has no such Form
 ([netsuite-hr-update.md §2](../netsuite-hr-update.md#2-updated-assignments)).
-With them, a principal save that needed no approval left a run waiting on a hidden Form
-for good (PE11), and other edits in the same form were dropped (W26). Where that flow
+With them, a principal save that needs no approval leaves a run waiting on a hidden Form
+for good (PE11), and other edits in the same form are dropped (W26). Where that flow
 spends its time is in
 [netsuite-hr-update.md §10](../netsuite-hr-update.md#10-why-a-principal-change-is-slow-in-the-41-element-version).
 
-**`master` still has all of the above** (1.0.25 on staging since 2026-11-04, 1.0.21 on
-production), and it needs the 41-element process, which this tenant runs again since
-2026-10-30. Up to 1.0.22 a change that needs approval kept its card spinner until the
-reason Form arrived, with no time limit; the Form took 36 to 69 s after Save, and 107 s
-for the second of two changes saved together (GitHub #537,
-[known-issues.md](../known-issues.md) W47, W48, PE24). Since 1.0.23 (PR #52, merged
-2026-11-03, C12) it stops waiting after 2 minutes, shows the Forms one after another,
-reads a missing employee or team row from the server, and always takes the progress card
-down.
+**`master` still has all of the above**, and it needs the 41-element process, which this
+tenant runs (§1 has which version each site serves). A change that needs approval keeps
+its card spinner until the reason Form arrives, which takes 36 to 69 s after Save, and
+longer for the second of two changes saved together ([known-issues.md](../known-issues.md)
+PE24). From 1.0.23 it stops waiting after 2 minutes (`TIMEOUT_REASON_FORM`), shows the
+Forms one after another, reads a missing employee or team row from the server, and always
+takes the progress card down; 1.0.21 waits with no time limit (GitHub #537).
 
 ---
 
@@ -426,8 +424,8 @@ sandbox.
   `card.dispatchEvent(new MouseEvent("dblclick", {bubbles: true}))`, then find the form with
   `webix.$$(Object.keys(webix.ui.views).find(k => /contentFormData/.test(k)))` and use its
   `elements` (`setValue()`, `isEnabled()`).
-- **"Refreshing" can hang for good with the tab visible** (W27). Seen 2026-10-03, and
-  proven on 2026-10-05 on a reload as admin: the server had answered every read, yet the
+- **"Refreshing" can hang for good with the tab visible** on HR Teams 1.0.21, which has no
+  guard. Proven on a reload as admin: the server had answered every read, yet the
   "NS Employee Record" DCs (one in `contentDisplays`, two in `dataPanels`) each held a
   pending job and a `reloadPromise` that never settled. That is the platform's dropped
   reply (W16, [frontend.md §10](../core/frontend.md#10-traps) trap 28): two replies for one DC
@@ -463,7 +461,7 @@ sandbox.
 
   It reaches the widget's private DCs through the bundle's webpack runtime
   (`webpackChunkhrteamwidget`); the module ids are paths only in the development build.
-- **The fix (2026-10-05; in HRTeams `master` since 2026-10-16, PR #51, version 1.0.22).**
+- **The fix (in HRTeams `master` from 1.0.22, PR #51).**
   `Utils.initDC()` now calls
   `Utils.guardDC(dc)` on every DC the widget starts (and `rcDataPanel.init()` on the
   Responsibility Centre DC, which it loads before `initDC()`):
@@ -501,10 +499,10 @@ sandbox.
   had DCs holding load jobs that the api_sails log shows answered in 1 to 9 s, with no
   error: cause 1 above (W16). With the fix, 30 such reloads (CNI - NS Track: 14 teams, 37
   assignments; the card went from "Initializing page" at 0.3 s to "Refreshing" at 4.1 s and
-  was gone by 7 to 11 s) and 45 admin loads did not hang that way. The fix alone, without
-  the principal change, went to `master` through branch `guy/fix-spinner` (known issues
-  C11): 6 loads, no hang. Three of them took 45 to 80 s while NetSuite was slow and rejecting reads: the
-  guard retried, gave up on "Strategy List" after three failures, and let the chart go on.
+  was gone by 7 to 11 s) and 45 admin loads did not hang that way. The guard is in `master` from
+  1.0.22. While NetSuite is slow and rejects reads, a load can take 45 to 80 s: the guard
+  retries, gives up on a DC (for example "Strategy List") after three failures, and lets
+  the chart go on.
 - **The data stays complete when a dropped load is settled.** `settleDroppedReplies()`
   only ends the waiting job; the platform has already thrown that reply's rows away and
   keeps the rows of the reply it parsed. The two loads usually ask for the same rows; when
@@ -729,13 +727,12 @@ external support and the entity.
   (`compareNames()` in `components/utils.js`), so a letter with a diacritic mark sorts
   with its base letter and case does not count, here, in the Staff Assignment panel and
   in the Change Supervisor list; the panel and that list break a tie on the first name
-  (since 1.0.24, PR #53, known issues C13; before, "Ágoston" sorted after "Z", W49).
+  (from 1.0.24; 1.0.21 sorts "Ágoston" after "Z").
 - While any save of a person runs, every card of that person shows a spinner instead of
   its pencil and cannot be dragged (`_fnBusyRecord()`), also after a redraw, and a double
   click, a move of the card or a drop of the person from the panel is refused with a
   message; other people's cards stay editable (GitHub #280, #320). One edit form is open
-  at a time (since 1.0.25, PR #54, known issues C14; before, only the saved card was
-  blocked, W50). The supervisor change made during a move is not counted, and nothing
+  at a time (from 1.0.25; 1.0.21 blocks only the saved card). The supervisor change made during a move is not counted, and nothing
   waits for it (W52). When a write fails, the lock ends but no message says so, and a
   moved card stays where it was dropped (W53).
 - The edit form (pencil or double click) shows the fields in `setEditableContentFields`.
@@ -783,7 +780,8 @@ an RC, that redraw stops with an error and the matching teams show no cards (W42
 
 - The data panel is a popup ("Staff Assignment"); Unplaced and Placed tabs, a search on
   initials and names. Dragging is HTML5 drag and drop (§5 for testing). Both tabs sort on
-  the last name only (W49).
+  the last name, and from 1.0.24 break a tie on the name shown. The Unplaced tab leaves out
+  inactive employees (`isinactive` = `"T"`, `components/data_panel/staffDataPanel.js`).
 - Clicking the progress card clears its queue and hides it. The card also drives the
   Filter button: `_refreshProgressStatus()` calls `busy()` while the queue has entries and
   `ready()` when it hides the card, so the click enables the Filter button again (seen
@@ -793,45 +791,36 @@ an RC, that redraw stops with an error and the matching teams show no cards (W42
 - `ABViewOrgChartTeamsCore.fromValues()` defaults `settings.connectFieldDateEnd`, a typo
   for `contentFieldDateEnd` (harmless while the definition sets it).
 
-### 7.8 Seen at runtime (2026-10-03)
+### 7.8 What each feature writes
 
-Every feature above was run in the real UI as `hr.mock.pxr` (HR Generalists, entity PXR
-4925; for the RC part also Core Finance), with drops fired as in §5. NetSuite sandbox 3.
+Checked in the real UI as an HR Generalist (for the RC part also Core Finance), NetSuite
+Sandbox 3, with drops fired as in §5.
 
-| Feature | What happened |
+| Feature | What it does |
 |---|---|
-| Add team | "Claude Test Team" became Team **20704** in about 5 s. NetSuite set `custrecord_whq_team_can_inactivate` on by default; `custrecord_ccc_team_last_upd_by_in_app` got the HR's email |
-| Edit team | Rename in about 4 s |
-| Move team | Dropped on "Sent Abroad": the parent changed. The card said "Creating a team" during the move, because the node is re-added locally |
-| Team dropped on its own parent | The Filter button stayed disabled until a later action called `ready()` (W31, confirmed) |
-| Drops | First drop of the test person: principal 1 (no other principal). Second drop, another team: principal 0 |
-| Save with principal, same entity | Warning "this team member already has a principal assignment in this entity" → "Save with principal" → the old principal (57205) was ended and copied as non-principal (57207) by `_updateWithNoPrincipal()`; the edited one (57206) became principal; about 10 s with the card "Checking for principal assignment allowance changes" |
-| Its process run | Stopped at the reason Form: the form reached the browser and the widget hid it (PE11's cause, seen). Its "principal in other entity" lookup picked 57206 itself |
-| External Support | Drop gave principal 0; "Is Principal" disabled in the form |
-| "Sent" staff | Drop gave principal 0; "Is Principal" disabled. Real data already holds a principal assignment for a "sent" person (the rule applies only to new saves) |
-| Edit an assignment started before today | Start date moved back in place, then a role type change asked "Caution: Creating New Assignment": the old one ended today and a new Leader assignment started today |
-| Move with Change Supervisor | Cancel kept the supervisor. Confirming wrote the employee's `custentity_ccc_supervisor` at once (the alert says it takes time); the next dialog showed the new value. Restored afterwards |
-| Responsibilities | "+" opened the app's "Add Responsibility" page as a popup (Responsibility list, Data Scope, Start Date required) and created Team Responsibility **1903** with the HR's email in `custrecord_ccc_team_resp_last_upd_in_app`; saving the assignment linked it (`custrecord_ccc_team_resp_assignment_id` on the responsibility). Opening the edit form logs `View[form] didn't define a dataviewID` from `_elementResponsibility()` (harmless) |
-| Filter | Team name "Claude" left that team plus its parents as title-only nodes |
-| RC (HRG + Core Finance) | The switch button appeared; the panel listed 37 RCs. An RC can sit on several teams; drop and remove both reached NetSuite (join records `customrecord_team_rc`). W29 and W30 did not trigger: the arrays held plain ids. An RC drop made the chart refresh |
-| Inactivate team | NetSuite got `isinactive = "T"` and the node left the chart, but the model and the app's TEAMS DC still read the boolean field `isInactive` as `false` (R24) |
+| Add team | Creates a Team in about 5 s. NetSuite sets `custrecord_whq_team_can_inactivate` on by default; `custrecord_ccc_team_last_upd_by_in_app` gets the HR's email |
+| Edit team | Renames it in about 4 s |
+| Move team | Changes the parent. The card says "Creating a team" during the move, because the node is re-added locally |
+| Team dropped on its own parent | The Filter button stays disabled until a later action calls `ready()` (W31) |
+| Drops | A person's first drop gets principal 1 when they have no other principal; later drops get principal 0 |
+| Save with principal, same entity | Warning "this team member already has a principal assignment in this entity" → "Save with principal" → the old principal is ended and copied as non-principal by `_updateWithNoPrincipal()`, and the edited one becomes principal; about 10 s with the card "Checking for principal assignment allowance changes" |
+| Its process run (41-element version) | Stops at the reason Form: the form reaches the browser and the widget hides it (PE11). Its "principal in other entity" lookup can pick the edited assignment itself |
+| External Support | A drop gives principal 0; "Is Principal" is disabled in the form |
+| "Sent" staff | A drop gives principal 0; "Is Principal" is disabled. Real data can already hold a principal assignment for a "sent" person (the rule applies only to new saves) |
+| Edit an assignment started before today | Moving the start date back saves in place; a role type change asks "Caution: Creating New Assignment", then ends the old one today and starts a new one today |
+| Move with Change Supervisor | Cancel keeps the supervisor. Confirming writes the employee's `custentity_ccc_supervisor` at once (the alert says it takes time); the next dialog shows the new value |
+| Responsibilities | "+" opens the app's "Add Responsibility" page as a popup (Responsibility list, Data Scope, Start Date required) and creates a Team Responsibility with the HR's email in `custrecord_ccc_team_resp_last_upd_in_app`; saving the assignment links it (`custrecord_ccc_team_resp_assignment_id`). Opening the edit form logs `View[form] didn't define a dataviewID` from `_elementResponsibility()` (harmless) |
+| Filter | A team name leaves that team plus its parents as title-only nodes |
+| RC (HRG + Core Finance) | The switch button appears and the panel lists the RCs. An RC can sit on several teams; drop and remove both reach NetSuite (join records `customrecord_team_rc`). An RC drop makes the chart refresh |
+| Inactivate team | NetSuite gets `isinactive = "T"` and the node leaves the chart, but the model and the app's TEAMS DC read the boolean field `isInactive` as `false` (R24) |
 
-Processes: only Team Assignment writes start runs. Each create ran "New Assignments" (does
-nothing); each in-place update or end of a non-principal assignment ran "Updated
-Assignments" to "Notify of an Edited Assignment"; ending a principal ran "Notify of an End
-Principal Assignment". Team, RC, responsibility and supervisor writes start nothing.
-
-Two display problems were seen once each and not again (W33): after a move that also
-changed the supervisor, the old card (old record id and team) stayed in the new team and
-the new record was not drawn; and later in the same session the panel listed everyone as
-Unplaced and nobody as Placed. NetSuite was right both times, and a reload fixed the screen.
-
-Left in place: Team 20704 "Claude Test Team 2" (inactive, under Sent Abroad); assignments
-57205 to 57211 and 57305 to 57309, all ended on 2026-10-03 (57211 belongs to a "sent"
-staff member, the rest to the test person 2286202); Team Responsibility 1903 (linked to
-57210, end date set to 2026-10-03 afterwards); the test person's supervisor was changed twice and restored. In the tenant: 28
-process runs, about 15 unanswered notices in `hr.mock.pxr`'s inbox, and run `de60a886`
-waiting at the hidden Form. `hr.mock.pxr` had Core Finance only during the RC test.
+Processes: only Team Assignment writes start runs. A create runs "New Assignments" (does
+nothing); an in-place update or end of a non-principal assignment runs "Updated
+Assignments" to "Notify of an Edited Assignment"; ending a principal runs "Notify of an End
+Principal Assignment". Team, RC, responsibility and supervisor writes start nothing. Two
+display problems can appear after a move that also changes the supervisor (W33); NetSuite
+is right, and a reload fixes the screen. The test records these checks left are listed in
+[netsuite-hr-update.md §5](../netsuite-hr-update.md#5-test-data-and-runs-in-this-stack).
 
 Test tip: a role added straight in the DB does not reach a switched user, because api_sails
 caches users until appbuilder sends `api_sails.user-cache-stale`; change roles through the

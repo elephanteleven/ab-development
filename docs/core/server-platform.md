@@ -80,7 +80,7 @@ kept across rebuilds), and the `definition.stale` subscriber.
 knex pool) and logs `:: Definitions reset for tenant[...]`; the next `init` rebuilds.
 Handlers call `resetDefinitions(req)` for a one-time retry when an id is not found.
 
-The knex pool is reused across rebuilds because repeated rebuilds used to exhaust
+The knex pool is reused across rebuilds because repeated rebuilds would otherwise exhaust
 connections (`ER_CON_COUNT_ERROR`, comment at `:67-72`).
 
 ---

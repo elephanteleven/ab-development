@@ -30,8 +30,8 @@ test runs in this stack. Each part says which version of a definition it describ
 Triggers fire for NetSuite objects too: appbuilder's `model-post` / `model-update` register
 the trigger with no NetSuite exception (`developer/appbuilder/handlers/model-post.js:248-270`).
 So every save the HR Teams chart makes (create, move, end, edit an assignment) starts one of
-the assignment processes; team, RC, responsibility and supervisor writes start none (seen
-2026-10-03, [hrteams-widget.md §7.8](plugins/hrteams-widget.md#78-seen-at-runtime-2026-10-03)). Writes made by process tasks (InsertRecord, queries) do not fire
+the assignment processes; team, RC, responsibility and supervisor writes start none
+([hrteams-widget.md §7.8](plugins/hrteams-widget.md#78-what-each-feature-writes)). Writes made by process tasks (InsertRecord, queries) do not fire
 triggers ([processes.md §4](core/processes.md#4-lifecycle-triggers-from-data-changes)).
 
 ### 1.1 Objects
@@ -60,7 +60,7 @@ There are two versions, and they need different HR Teams code (§2.4):
 
 | Version | Runs with | Where |
 |---|---|---|
-| 41 elements, with the cross-entity part and its reason Form (§9) | HR Teams `master` (1.0.25 on staging since 2026-11-04, 1.0.21 on production), which waits for that Form (since 1.0.23 for up to 2 minutes) | **In this tenant since 2026-10-30**, put back for the GitHub #537 tests; staging and production are assumed to run it too (not checked) |
+| 41 elements, with the cross-entity part and its reason Form (§9) | HR Teams `master` (1.0.25 on staging, 1.0.21 on production, checked 2026-11-04), which waits for that Form (from 1.0.23 for up to 2 minutes) | **In this tenant**, for the GitHub #537 tests; staging and production are assumed to run it too (not checked) |
 | 17 elements, without the cross-entity part (below) | HR Teams `guy/enhancements` (§12) | Saved in [backups/definitions/updated-assignments-2026-10-30.json](../backups/definitions/updated-assignments-2026-10-30.json) |
 
 The rest of this section describes the 17-element version.
@@ -234,6 +234,16 @@ whose Email task crashed (PE13) shows as `error` after all its data changes are 
 - Tenant: HR Generalist test users hr.mock.aep (entity 1805), hr.mock.pxy (2715) and
   hr.mock.pxr (4925), with no password, and their `entity` rows; the finished runs and
   answered forms of those tests; the matching `history` rows.
+- Tenant, principal-change tests on Andorra LDHR (41-element version): two approvals
+  "Ask Other Entity HR to Approve" still pending for admin (and hr.mock.cni), for
+  assignments 58905 and 58906. Approving one ends and creates Team Assignments in NetSuite
+  (§9.5). One rejected run waits at "Notify Fails in App" for admin; 7 runs wait at the
+  reason Form and 8 at "Notify of an Edited Assignment".
+- HR Teams chart tests (as hr.mock.pxr): Team 20704 "Claude Test Team 2" (inactive, under
+  Sent Abroad); assignments 57205 to 57211 and 57305 to 57309, all ended on 2026-10-03
+  (57211 belongs to a "sent" staff member, the rest to employee 2286202); Team
+  Responsibility 1903 (on 57210, ended 2026-10-03). In the tenant: about 15 unanswered
+  notices in hr.mock.pxr's inbox and run `de60a886` waiting at the hidden Form.
 
 ---
 
@@ -304,7 +314,7 @@ list, saved as `HRUsers`) → first name → last name → Get Entity Name in th
 | Get HR Users in other Entities | `entity` rows in both lists, not this entity → `User` | `OtherEntityHRUsers` (empty when the first list has one entry, B25) |
 | Approval "Ask Other Entity HR to Approve" | to `OtherEntityHRUsers` (and a dead `bbae3677-….EntityHRUsers`) | `approve` / `reject` |
 
-Seen on 2026-10-31 with the reasons answered ([known-issues.md](known-issues.md) C12):
+Seen with the reasons answered:
 for Keith Beyar (Andorra, principal at World Headquarters) the email lookup found three
 other entities (`1314`, `2135`, `1`), for Ed Graham V fourteen; the principal lookup found
 155 both times. The HR users are the local `entity` links among the entities in both
@@ -646,7 +656,7 @@ What a builder must know before editing it:
   field id** (`079f04c9-…` for Is Principal, `99c2b2ec-…` for Internal ID). A gateway can
   only read a query task's output when the parameter name ends with the field's id
   (PE21, [processes.md §7](core/processes.md#7-traps) trap 36, proven in
-  [processes.md §7.1](core/processes.md#71-proof-for-trap-36-pe21-2026-10-04)).
+  [processes.md §7.1](core/processes.md#71-seeing-trap-36-pe21)).
   Renaming the parameter to something readable breaks "Are Both Still Current?" without
   any error: it would always answer No, and every approved request would end as "Principal
   Change Not Applied".
@@ -800,8 +810,8 @@ no form is pending (§12.7.2 queries).
 ### 12.8 Before this reaches production
 
 1. Commit the HR Teams changes on `guy/enhancements` (six files; `components/utils.js` and
-   `components/data_panel/rcDataPanel.js` carry the 2026-10-05 fix for the stuck "Please
-   wait" card, known issue W27) and release the plugin, with the owner's go-ahead.
+   `components/data_panel/rcDataPanel.js` carry `master`'s fix for the stuck "Please wait"
+   card) and release the plugin, with the owner's go-ahead.
 2. Move the definitions: the object, its 25 fields (`expires_on` included) and the
    process (new, 22 elements), and "Updated
    Assignments" (changed, 24 elements deleted). How definitions reach production is not
@@ -867,7 +877,7 @@ and [backups/definitions/cache-principal-change-2026-10-04.json](../backups/defi
   B4, B12).
 
 The expiry check is proven in the sandbox in
-[processes.md §7.2](core/processes.md#72-expiry-checks-in-an-approval-tested-in-the-sandbox-2026-10-04);
+[processes.md §7.2](core/processes.md#72-expiry-checks-in-an-approval);
 in this stack an expired request ends with "Mark the Request Expired" and "Principal Change
 Expired" and no NetSuite step, and Approve and Reject before expiry work as in §12.2.
 

@@ -328,7 +328,7 @@ Callers: `user_manager.user-password-reset-request` and the BPMN Email task
 
 ---
 
-## 7. tenant_manager (ESM, `"type":"module"` since 2026-09-29)
+## 7. tenant_manager (ESM source, no `"type"` marker)
 
 Tenants live in `site_tenant` in the site DB; this service also assembles the browser's
 site configuration.
