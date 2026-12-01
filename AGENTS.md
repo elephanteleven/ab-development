@@ -72,7 +72,7 @@ exact action.
   HR Update definitions for the cross-entity principal change (the object
   `cache-principal-change`, and the process the owner had renamed "Principal Change
   Approval" on 2026-10-04) and the rework of "Updated Assignments", all done
-  ([docs/netsuite-hr-update.md §12](docs/netsuite-hr-update.md#12-the-cross-entity-principal-change-since-2026-10-03)).
+  ([docs/netsuite-hr-update.md §12](docs/netsuite-hr-update.md#12-the-cross-entity-principal-change)).
   On 2026-10-04 the owner approved one more change to those two definitions: the 7-day
   expiry of a request (the field `expires_on`, three new process elements and the
   approval form, §12.9 there). On 2026-10-30 the owner had "Updated Assignments" put back
@@ -81,7 +81,7 @@ exact action.
   [docs/netsuite-hr-update.md §2.4](docs/netsuite-hr-update.md#24-switching-versions-in-this-tenant).
   On 2026-11-25 the owner approved new NetSuite HR Update definitions for GitHub
   global-hr-update#530: the object `team-change-request` and the process "Team Assignment
-  Request", built that day ([docs/netsuite-hr-update.md §14](docs/netsuite-hr-update.md#14-team-assignment-requests-from-global-hr-update-since-2026-11-25)).
+  Request", built that day ([docs/netsuite-hr-update.md §14](docs/netsuite-hr-update.md#14-team-assignment-requests-from-global-hr-update)).
   The Global HR Update side of that issue belongs to that repo's own session.
   These exceptions do not extend to other definitions.
 - **NetSuite data: only what the HR Teams chart can write** (owner, 2026-10-03). You may
@@ -436,7 +436,7 @@ before changing it.
 
 | Page | Covers |
 |---|---|
-| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes and run history, who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, tests, full test plan, production checklist; built 2026-10-03, retested 2026-10-04; the widget code committed on HR Teams `guy/enhancements` as `cc217ce` on 2026-10-16, not on `master`), the team assignment requests from Global HR Update (`team-change-request` and "Team Assignment Request", GitHub global-hr-update#530, §14, since 2026-11-25), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner, 2026-10-04) |
+| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes, the test data left in this stack (dynamic), who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, full test plan, production checklist; the widget code is on HR Teams `guy/enhancements` as `cc217ce`, not on `master`), the team assignment requests from Global HR Update (`team-change-request` and "Team Assignment Request", GitHub global-hr-update#530, §14), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner, 2026-10-04) |
 | [`known-issues.md`](docs/known-issues.md) | The backlog: every known problem with an ID and a priority, plus fixes not yet committed |
 | [`testing.md`](docs/testing.md), [`orchestration.md`](docs/orchestration.md) | Test harnesses and testing by hand in the browser (switcheroo, REST calls from the console); compose/env/script reference tables for this repo |
 
@@ -818,7 +818,7 @@ fixes still waiting to be committed, is [docs/known-issues.md](docs/known-issues
   [docs/known-issues.md](docs/known-issues.md) B25). It left cross-entity principal
   approvals with no approver until the 2026-10-03 rework, which is not on HR Teams `master`
   yet (committed on `guy/enhancements`; the definitions live only in the local tenant)
-  ([docs/netsuite-hr-update.md §12](docs/netsuite-hr-update.md#12-the-cross-entity-principal-change-since-2026-10-03)); any other process that
+  ([docs/netsuite-hr-update.md §12](docs/netsuite-hr-update.md#12-the-cross-entity-principal-change)); any other process that
   filters with `context_in` can still hit it.
 - **Email sending is broken** (async `AB.config()` in notification_email): password-reset
   emails and BPMN Email tasks fail ([docs/core/services.md §6](docs/core/services.md#6-notification_email)).
