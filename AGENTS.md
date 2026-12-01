@@ -77,7 +77,7 @@ exact action.
     the one this tenant runs, for the GitHub #537 tests with HR Teams `master`) and its
     17-element version; how is in
     [docs/netsuite-hr-update.md §2.4](docs/netsuite-hr-update.md#24-switching-versions-in-this-tenant);
-  - the object `team-change-request` and the process "Team Assignment Request" for GitHub
+  - the object `team-assignment` and the process "Team Assignment Request" for GitHub
     global-hr-update#530
     ([docs/netsuite-hr-update.md §14](docs/netsuite-hr-update.md#14-team-assignment-requests-from-global-hr-update)).
     The Global HR Update side of that issue belongs to that repo's own session.
@@ -433,7 +433,7 @@ before changing it.
 
 | Page | Covers |
 |---|---|
-| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes, the test data left in this stack (dynamic), who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, full test plan, production checklist; the widget code is on HR Teams `guy/enhancements` as `cc217ce`, not on `master`), the team assignment requests from Global HR Update (`team-change-request` and "Team Assignment Request", GitHub global-hr-update#530, §14), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner) |
+| [`netsuite-hr-update.md`](docs/netsuite-hr-update.md) | **Everything about the NetSuite HR Update app**: objects, BPMN processes, the test data left in this stack (dynamic), who can see what (HR scope), the cross-entity principal change (`cache-principal-change` + "Principal Change Approval": design, full test plan, production checklist; the widget code is on HR Teams `guy/enhancements` as `cc217ce`, not on `master`), the team assignment requests from Global HR Update (`team-assignment` and "Team Assignment Request", GitHub global-hr-update#530, §14), and the sibling Global HR Update web app (`../global-hr-update`). Definition backups are in [`backups/definitions/`](backups/definitions/). An app page, kept here for now because the HR Teams plugin is built on the app's objects and processes (owner) |
 | [`known-issues.md`](docs/known-issues.md) | The backlog: every known problem with an ID and a priority, plus fixes not yet committed |
 | [`testing.md`](docs/testing.md), [`orchestration.md`](docs/orchestration.md) | Test harnesses and testing by hand in the browser (switcheroo, REST calls from the console); compose/env/script reference tables for this repo |
 
